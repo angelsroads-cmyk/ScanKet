@@ -1,70 +1,77 @@
-# ScanKet 1.0.0
+# ScanKet — see what eats your disk
 
-Анализатор дискового пространства с неоновой круговой диаграммой (идея Scanner 2.13, собственный код и дизайн).
+**English** · [Русский](README.ru.md)
 
-## Сборка
+**ScanKet** is a free, tiny (≈ 470 KB) disk toolkit for Windows XP – 11 with a neon synthwave look.
+A sunburst chart shows where your space went. Next to it: drive health (S.M.A.R.T.), a disk speed test, safe cleanup and HDD defragmentation, all in one portable exe.
+
+![ScanKet main window](docs/screenshots/main-dark.png)
+
+## Download
+
+➡ **[Latest release](../../releases/latest)**: installer (`ScanKet_Setup_1.0.0.exe`) or portable zip. Check the files against `SHA256SUMS.txt`.
+
+No admin rights needed to install or run. Settings stay next to the exe in portable mode.
+
+## What it does
+
+| | |
+|---|---|
+| 🌀 **Disk space map** | Interactive sunburst chart. Click a ring to go deeper, scroll to change the depth, and double-click to open a file. Folders and files are drawn differently. Small files are grouped. |
+| ⚡ **Fast scan** | Hundreds of thousands of files in seconds, with long-path support. Junctions are never followed, so the scan cannot loop. After every scan the status bar shows files/s and the real read speed of the drive. |
+| 🩺 **Drive health (S.M.A.R.T.)** | Good / Caution / Bad verdict, temperature, SSD wear, power-on hours, total writes and the full attribute table. NVMe and SATA are supported. |
+| 🏎 **Drive performance** | Sequential and random read/write tests (SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1, RND4K Q1T1, plus NVMe, peak and real-world profiles) in MB/s, GB/s, IOPS and µs. The tests use direct uncached I/O with a real queue depth. |
+| 🧹 **Safe cleanup** | Temp files, crash dumps, error reports, shader caches and browser caches (never passwords, cookies or history), Recycle Bin, and stale registry entries. The registry is backed up to `.reg` before any change. Deletions cannot be redirected through junctions. |
+| 🧩 **Drive optimization** | Detects HDD vs SSD for real. HDD: cluster map and defragmentation of the whole drive or a single file or folder, done by Windows' own `FSCTL_MOVE_FILE`. SSD: defragmentation is blocked. Instead you get TRIM status, a "run TRIM now" button and a few safe Windows tweaks with an "as it was" button. |
+| 🗂 **File tools** | Open, copy, move, rename, recycle, SHA-256 and CSV report, from the chart or the list. |
+| 🌍 **8 languages** | English, Русский, 中文, Español, Italiano, Français, Deutsch, 한국어. |
+| 🌗 **Dark & light themes** | Neon night or a soft pastel day. |
+| 🖥 **Runs everywhere** | Windows XP SP3, Vista, 7, 8, 10 and 11, x86 and x64. It needs .NET Framework 4.0, which is built into Windows 8 – 11. |
+
+<p>
+<img src="docs/screenshots/performance.png" width="49%" alt="Drive performance test">
+<img src="docs/screenshots/optimize-ssd.png" width="49%" alt="SSD optimization">
+</p>
+<p>
+<img src="docs/screenshots/main-light.png" width="49%" alt="Light theme">
+<img src="docs/screenshots/about.png" width="49%" alt="About">
+</p>
+
+## Privacy
+
+ScanKet collects nothing and sends nothing. There is no telemetry and no account.
+The program touches the internet only when you click a link. The installer can also download a third-party browser, but only if you leave its checkbox on: see the installer page.
+
+## Command line
+
+```
+ScanKet.exe D:\            scan a folder or drive
+ScanKet.exe /health:C:     drive health
+ScanKet.exe /perf:D:       speed test
+ScanKet.exe /optimize:D:   optimization / defragmentation
+ScanKet.exe /clean         cleanup
+ScanKet_Setup_1.0.0.exe /silent [/portable] [/dir "path"] [/lang:en]
+```
+
+## Build from source
+
+You only need the `csc.exe` that ships with Windows (.NET Framework 4.x). No Visual Studio and no NuGet.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Нужен только `csc.exe`, который уже есть в Windows (.NET Framework 4.x). Результат появится в папке `dist\`:
+The results go to `dist\`.
 
-| Файл | Что это |
-|---|---|
-| `ScanKet.exe` | программа (можно запускать сразу) |
-| `ScanKet_Setup_1.0.0.exe` | инсталлятор: обычная или портативная установка, 8 языков, предложение Яндекс Браузера |
-| `ScanKet_Portable_1.0.0.zip` | портативная версия архивом |
-| `SHA256SUMS.txt` | контрольные суммы |
+## Support the project
 
-## Совместимость
+ScanKet is free, with no ads and no subscriptions. If it helped you, a star ⭐ on GitHub helps other people find it.
+Donations are welcome too:
 
-- Windows XP SP3 / Vista / 7 / 8 / 10 / 11, нужен .NET Framework 4.0+ (в Windows 8-11 он встроен).
-- Читает любую файловую систему, которую подключает Windows: NTFS, FAT12/16/32, exFAT, ReFS, CDFS, UDF, сетевые папки. ext4, APFS и другие Windows сама не читает без сторонних драйверов.
+- **Bitcoin:** `1CJxmubVycbZM7AofLgFz6E7oCiKajqhg5`
+- **Spasibo Mir (Russia):** https://spasibomir.ru/pay/35492
 
-## Возможности окна
+## License
 
-- Тёмная (неоновая) и светлая тема. Переключатель - кнопка с солнцем/луной в шапке, выбор сохраняется.
-- Быстрые кнопки справа от «−/+»: «Мой компьютер», «Установка и удаление программ», «Управление компьютером», «Корзина».
-- Состояние дисков в духе CrystalDiskInfo: значок пульса в панели «Диски» или правая кнопка мыши по диску → «Состояние диска (S.M.A.R.T.)». Показывает техсостояние (Хорошо / Внимание / Плохо), температуру, остаток ресурса SSD, время работы, объём записи и таблицу атрибутов.
-  - NVMe (Windows 10+) читается без прав администратора.
-  - SATA/ATA: Windows отдаёт S.M.A.R.T. только администратору, в окне есть кнопка перезапуска. Ключ запуска: `ScanKet.exe /health:C:`.
-  - RAM-диски, виртуальные диски, RAID и многие USB-адаптеры S.M.A.R.T. не отдают.
-  - Данные только читаются; на диск ничего не записывается.
-- **Очистка** (кнопка с метлой): временные файлы, отчёты об ошибках, дампы, кэш шейдеров, кэш браузеров (только кэш - пароли, cookie, история не трогаются), корзина, ошибочные записи реестра. Сначала «Анализ», потом подтверждение. Перед изменением реестра - резервная копия `.reg` в `Документы\ScanKet Backup`. Ключ запуска: `ScanKet.exe /clean`.
-- **Оптимизация дисков** (кнопка с блоками): тип диска определяется автоматически.
-  - HDD (NTFS): анализ, карта кластеров, дефрагментация всех или выбранных файлов. Файлы переносит сама Windows (`FSCTL_MOVE_FILE`), остановить можно в любой момент. Нужны права администратора. Точечно - правая кнопка мыши по файлу/папке → «Дефрагментировать».
-  - SSD: дефрагментация запрещена; статус и запуск TRIM (Windows 8+), безопасные настройки Windows с кнопкой «Вернуть как было».
-  - USB, карты памяти, дискеты, CD/DVD, сетевые и RAM-диски: ничего не предлагается.
-  - Ключ запуска: `ScanKet.exe /optimize:D:`.
-- **Производительность дисков** (кнопка-спидометр рядом с S.M.A.R.T., или правая кнопка по диску → «Тест скорости…»). Тесты как в популярных бенчмарках:
-  - профили «стандарт» (SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1, RND4K Q1T1), «NVMe SSD», «пиковый», «реальный»;
-  - чтение и/или запись, 1-9 проходов (берётся лучший), файл 16 МиБ - 8 ГиБ, время прохода 1-10 с, единицы МБ/с, ГБ/с, IOPS, мкс;
-  - ввод-вывод идёт напрямую, без кэша Windows (`FILE_FLAG_NO_BUFFERING`, overlapped I/O с настоящей глубиной очереди). Временный файл создаётся в `X:\ScanKetBench` и удаляется даже при остановке или закрытии окна. Админ не нужен;
-  - «Копировать результаты» - текстовый отчёт. Ключ запуска: `ScanKet.exe /perf:D:`.
-- После каждого сканирования в строке состояния: скорость сканирования (файлов/с) и скорость чтения диска - последовательная и 4K. Её замеряет короткое (около 1,5 с) чтение самых больших найденных файлов в обход кэша. Только для локальных дисков.
-- «О программе» (ключ `/about`): описание, права, почта, блок «Поддержать проект» - Bitcoin-адрес с QR-кодом (свой генератор QR, `src\Common\QrCode.cs`) и ссылка «Спасибо Мир» для пользователей из России.
-
-## Авторские права
-
-© 2026 Игорь Кетов (Igor Ketov), angelsroads@gmail.com. Все права защищены. Условия использования - в [LICENSE.txt](LICENSE.txt).
-
-## Ключи инсталлятора
-
-- `/silent [/portable] [/dir "путь"] [/lang:ru] [/nodesktop] [/nostartmenu]` - тихая установка. Сторонние программы (Яндекс Браузер) в тихом режиме не ставятся никогда.
-- `/uninstall` - удаление (его запускает «Программы и компоненты»).
-
-## Безопасность
-
-- Код на C#: защищён от переполнений буфера и других ошибок памяти.
-- Права администратора не требуются. Установка идёт в профиль пользователя.
-- Символические ссылки и junction-папки не обходятся, поэтому сканирование не зацикливается.
-- Длинные пути поддерживаются через `\\?\`.
-- Удаление, перемещение и переименование системных папок и корня диска заблокированы. Безвозвратное удаление требует подтверждения.
-- Загруженный установщик Яндекс Браузера запускается только с действующей цифровой подписью Яндекса (WinVerifyTrust). Загрузка идёт по TLS 1.2. Если проверка не прошла, ссылка просто открывается в браузере.
-- В CSV-отчёте экранируются формулы, чтобы он не мог выполнить код в Excel.
-- Деинсталлятор удаляет только свои файлы и никогда не удаляет папку целиком.
-
-## Известные проблемы
-
-- **Антивирусы.** Неподписанный инсталлятор Kaspersky удаляет сразу после сборки (эвристика «неизвестный установщик»). Windows Defender отдельно помечает установщики со встроенным Яндекс Браузером как `PUABundler:Win32/YandexBundled`. Решение: купить сертификат подписи кода (лучше EV), подписывать `signtool`, отправлять файлы на whitelisting в Kaspersky и Microsoft.
+© 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+ScanKet is **freeware**: you may use it for free, privately or commercially, and share the unmodified distribution. The source code is published for transparency and review. It is not an open-source license. See [LICENSE.txt](LICENSE.txt) for the full terms.

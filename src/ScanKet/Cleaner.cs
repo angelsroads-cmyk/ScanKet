@@ -1,4 +1,4 @@
-// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -19,6 +19,7 @@ namespace ScanKet
         public string[] Patterns = { "*" };
         public bool Recurse = true;
         public int MinAgeHours;                    // keep files changed recently (they may still be in use)
+        public bool OwnerCheck;                    // folder shared by all users: delete only files of the system / admins / current user
         // results of the last analysis
         public readonly List<KeyValuePair<string, long>> Files = new List<KeyValuePair<string, long>>();
         public readonly List<string> UsedRoots = new List<string>();
@@ -36,7 +37,9 @@ namespace ScanKet
     /// <summary>
     /// Safe cleaner. Rules that protect the system:
     /// - only content of known cache / temp folders is removed, never the folders themselves, never anything outside them;
-    /// - junctions and symbolic links are never followed;
+    /// - junctions and symbolic links are never followed - every item is opened first, its real location is checked
+    ///   through the handle and it is deleted through that same handle, so a folder swapped for a link cannot redirect it;
+    /// - in C:\Windows\Temp (writable by every user) only files of the system, administrators or the current user are removed;
     /// - read-only, system and recently changed temp files are kept, files in use are skipped;
     /// - cookies, passwords, history, sessions and bookmarks of browsers are never touched - only caches;
     /// - the registry part removes only references to files that are missing on a ready local fixed disk,
@@ -55,7 +58,7 @@ namespace ScanKet
         {
             var t = new List<CleanTarget>();
             t.Add(new CleanTarget { Id = "temp", Group = "c_g_win", Default = true, MinAgeHours = 24, Roots = delegate { return L(Path.GetTempPath()); } });
-            t.Add(new CleanTarget { Id = "wintemp", Group = "c_g_win", Default = true, Admin = true, MinAgeHours = 24, Roots = delegate { return L(Path.Combine(WinDir, "Temp")); } });
+            t.Add(new CleanTarget { Id = "wintemp", Group = "c_g_win", Default = true, Admin = true, OwnerCheck = true, MinAgeHours = 24, Roots = delegate { return L(Path.Combine(WinDir, "Temp")); } });
             t.Add(new CleanTarget { Id = "recycle", Group = "c_g_win", Default = false, Recycle = true });
             t.Add(new CleanTarget
             {
@@ -259,43 +262,186 @@ namespace ScanKet
             }
             if (Running(t.Process)) { skipped = t.Count; return 0; }
             long freed = 0;
+            // Resolve every root to its real location ONCE, through a handle. Later each file is checked against these.
+            var roots = new List<string>();
+            foreach (var r in t.UsedRoots) { string fr = RealRoot(r); if (fr != null) roots.Add(fr); }
+            var singles = new List<string>();
+            if (t.Single != null) foreach (var s in t.Single()) try { singles.Add(Path.GetFullPath(s)); } catch { }
             foreach (var kv in t.Files)
             {
                 if (cancel()) break;
-                bool allowed = false;
-                foreach (var r in t.UsedRoots) if (Inside(kv.Key, r)) { allowed = true; break; }
-                if (!allowed && t.Single != null) foreach (var s in t.Single()) if (string.Equals(s, kv.Key, StringComparison.OrdinalIgnoreCase)) allowed = true;
-                if (!allowed) { skipped++; continue; }
-                try
+                bool listed = false;
+                foreach (var r in t.UsedRoots) if (Inside(kv.Key, r)) { listed = true; break; }
+                foreach (var s in singles) if (string.Equals(s, kv.Key, StringComparison.OrdinalIgnoreCase)) listed = true;
+                if (!listed) { skipped++; continue; }
+                long len;
+                switch (SafeDelete(kv.Key, roots, singles, false, t.OwnerCheck, out len))
                 {
-                    var fi = new FileInfo(kv.Key);
-                    if (!fi.Exists) continue;
-                    if ((fi.Attributes & (FileAttributes.ReadOnly | FileAttributes.System | FileAttributes.ReparsePoint)) != 0) { skipped++; continue; }
-                    long len = fi.Length;
-                    fi.Delete();
-                    freed += len; deleted++;
+                    case 1: freed += len; deleted++; break;
+                    case -1: skipped++; break;
+                    // 0: already gone
                 }
-                catch { skipped++; }
             }
             // remove sub-folders that became empty (never the root itself)
             DateTime limit = DateTime.Now.AddHours(-Math.Max(1, t.MinAgeHours));
-            foreach (var r in t.UsedRoots) if (t.Recurse) RemoveEmpty(r, r, 0, limit);
+            if (t.Recurse)
+                for (int i = 0; i < t.UsedRoots.Count; i++) RemoveEmpty(t.UsedRoots[i], t.UsedRoots[i], 0, limit, roots, t.OwnerCheck);
             return freed;
         }
 
-        static void RemoveEmpty(string root, string dir, int depth, DateTime limit)
+        static void RemoveEmpty(string root, string dir, int depth, DateTime limit, List<string> realRoots, bool ownerCheck)
         {
             if (depth > 40) return;
             foreach (var d in SafeDirs(dir))
             {
-                RemoveEmpty(root, d, depth + 1, limit);
+                RemoveEmpty(root, d, depth + 1, limit, realRoots, ownerCheck);
                 try
                 {
                     // a folder created a moment ago may belong to a running program: keep it
-                    if (Inside(d, root) && Directory.GetCreationTime(d) < limit && Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d, false);
+                    long dummy;
+                    if (Inside(d, root) && Directory.GetCreationTime(d) < limit && Directory.GetFileSystemEntries(d).Length == 0)
+                        SafeDelete(d, realRoots, null, true, ownerCheck, out dummy);   // fails by itself if the folder is not empty
                 }
                 catch { }
             }
+        }
+
+        // ---------------- deletion that cannot be redirected ----------------
+        // A path checked during the analysis may be changed before the deletion: someone may replace a folder on the way
+        // with a junction / symbolic link (C:\Windows\Temp is writable by every user). An elevated cleaner would then
+        // delete a file somewhere else. Therefore the object is OPENED first, its real location is read from the handle
+        // (GetFinalPathNameByHandle) and checked, and the deletion is done through that same handle - whatever happens
+        // to the path afterwards, only the checked object can be deleted.
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern uint GetFinalPathNameByHandleW(Microsoft.Win32.SafeHandles.SafeFileHandle h, System.Text.StringBuilder buf, uint size, uint flags);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool GetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle h, out BY_HANDLE_FILE_INFORMATION info);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool SetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle h, int cls, ref FILE_DISPOSITION_INFO info, uint size);
+        [DllImport("advapi32.dll", SetLastError = true)]
+        static extern uint GetSecurityInfo(Microsoft.Win32.SafeHandles.SafeFileHandle h, int type, uint what, out IntPtr owner, IntPtr group, IntPtr dacl, IntPtr sacl, out IntPtr sd);
+        [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct BY_HANDLE_FILE_INFORMATION
+        {
+            public uint Attributes, CreLow, CreHigh, AccLow, AccHigh, WriLow, WriHigh, VolumeSerial, SizeHigh, SizeLow, Links, IndexHigh, IndexLow;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        struct FILE_DISPOSITION_INFO { [MarshalAs(UnmanagedType.U1)] public bool DeleteFile; }
+
+        const uint DELETE = 0x10000, READ_CONTROL = 0x20000, FILE_READ_ATTRIBUTES = 0x80;
+        const uint OPEN_REPARSE_POINT = 0x00200000, BACKUP_SEMANTICS = 0x02000000;
+        const uint ATTR_RO = 0x1, ATTR_SYS = 0x4, ATTR_DIR = 0x10, ATTR_REPARSE = 0x400;
+        // GetFinalPathNameByHandle / SetFileInformationByHandle exist from Windows Vista on
+        static readonly bool HandleApi = Environment.OSVersion.Version.Major >= 6;
+
+        static string FinalPath(Microsoft.Win32.SafeHandles.SafeFileHandle h)
+        {
+            var sb = new System.Text.StringBuilder(1024);
+            uint n = GetFinalPathNameByHandleW(h, sb, (uint)sb.Capacity, 0);
+            if (n == 0 || n >= sb.Capacity) return null;
+            string p = sb.ToString();
+            if (p.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) p = @"\\" + p.Substring(8);
+            else if (p.StartsWith(@"\\?\")) p = p.Substring(4);
+            return p.TrimEnd('\\');
+        }
+
+        /// <summary>Real location of a cleaning root (null = do not touch it).</summary>
+        static string RealRoot(string root)
+        {
+            if (!HandleApi) return Path.GetFullPath(root).TrimEnd('\\');
+            using (var h = CreateFileW(@"\\?\" + Path.GetFullPath(root).TrimEnd('\\'), FILE_READ_ATTRIBUTES, 7, IntPtr.Zero, 3, OPEN_REPARSE_POINT | BACKUP_SEMANTICS, IntPtr.Zero))
+            {
+                if (h.IsInvalid) return null;
+                BY_HANDLE_FILE_INFORMATION info;
+                if (!GetFileInformationByHandle(h, out info) || (info.Attributes & ATTR_REPARSE) != 0 || (info.Attributes & ATTR_DIR) == 0) return null;
+                return FinalPath(h);
+            }
+        }
+
+        /// <summary>Owner is the system, a service, the administrators group or the current user (not some other account).</summary>
+        static bool TrustedOwner(Microsoft.Win32.SafeHandles.SafeFileHandle h)
+        {
+            IntPtr owner, sd;
+            if (GetSecurityInfo(h, 1, 1, out owner, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, out sd) != 0) return false;
+            try
+            {
+                var sid = new System.Security.Principal.SecurityIdentifier(owner);
+                string v = sid.Value;
+                if (v == "S-1-5-18" || v == "S-1-5-19" || v == "S-1-5-20" || v == "S-1-5-32-544" || v.StartsWith("S-1-5-80-")) return true;   // SYSTEM, services, Administrators, TrustedInstaller
+                using (var me = System.Security.Principal.WindowsIdentity.GetCurrent()) return me.User != null && me.User.Equals(sid);
+            }
+            catch { return false; }
+            finally { LocalFree(sd); }
+        }
+
+        /// <summary>Deletes one file (or empty folder) only if it really lies inside one of the real roots or is one of the
+        /// expected single files. 1 = deleted, 0 = no longer exists, -1 = skipped (protected, in use, moved elsewhere ...).</summary>
+        static int SafeDelete(string path, List<string> realRoots, List<string> singles, bool dir, bool ownerCheck, out long length)
+        {
+            length = 0;
+            string full;
+            try { full = Path.GetFullPath(path); } catch { return -1; }
+            if (!HandleApi) return LegacyDelete(full, realRoots, singles, dir, out length);
+            uint access = DELETE | FILE_READ_ATTRIBUTES | (ownerCheck ? READ_CONTROL : 0);
+            uint flags = OPEN_REPARSE_POINT | (dir ? BACKUP_SEMANTICS : 0);
+            using (var h = CreateFileW(@"\\?\" + full, access, 7, IntPtr.Zero, 3, flags, IntPtr.Zero))
+            {
+                if (h.IsInvalid)
+                {
+                    int e = Marshal.GetLastWin32Error();
+                    return e == 2 || e == 3 ? 0 : -1;
+                }
+                BY_HANDLE_FILE_INFORMATION info;
+                if (!GetFileInformationByHandle(h, out info)) return -1;
+                if ((info.Attributes & (ATTR_RO | ATTR_SYS | ATTR_REPARSE)) != 0) return -1;
+                if (((info.Attributes & ATTR_DIR) != 0) != dir) return -1;
+                if (!dir && info.Links > 1) return -1;   // hard link to some other file: leave it alone
+                string real = FinalPath(h);
+                if (real == null) return -1;
+                bool ok = false;
+                foreach (var r in realRoots)
+                    if (real.Length > r.Length + 1 && real.StartsWith(r + "\\", StringComparison.OrdinalIgnoreCase)) { ok = true; break; }
+                if (!ok && singles != null)
+                    foreach (var s in singles) if (string.Equals(real, s, StringComparison.OrdinalIgnoreCase)) { ok = true; break; }
+                if (!ok) return -1;
+                if (ownerCheck && !TrustedOwner(h)) return -1;
+                var del = new FILE_DISPOSITION_INFO { DeleteFile = true };
+                if (!SetFileInformationByHandle(h, 4, ref del, 1)) return -1;   // FileDispositionInfo: removed when the handle closes
+                length = ((long)info.SizeHigh << 32) | info.SizeLow;
+                return 1;
+            }
+        }
+
+        /// <summary>Windows XP has no handle-based path check: re-check every folder between the root and the item for
+        /// junctions right before deleting (a much smaller window than between analysis and cleaning).</summary>
+        static int LegacyDelete(string full, List<string> realRoots, List<string> singles, bool dir, out long length)
+        {
+            length = 0;
+            try
+            {
+                string root = null;
+                foreach (var r in realRoots) if (full.Length > r.Length + 1 && full.StartsWith(r + "\\", StringComparison.OrdinalIgnoreCase)) root = r;
+                bool single = false;
+                if (singles != null) foreach (var s in singles) if (string.Equals(full, s, StringComparison.OrdinalIgnoreCase)) single = true;
+                if (root == null && !single) return -1;
+                if (root != null)
+                    for (string p = Path.GetDirectoryName(full); p != null && p.Length > root.Length; p = Path.GetDirectoryName(p))
+                        if ((File.GetAttributes(p) & FileAttributes.ReparsePoint) != 0) return -1;
+                var a = File.GetAttributes(full);
+                if ((a & (FileAttributes.ReadOnly | FileAttributes.System | FileAttributes.ReparsePoint)) != 0) return -1;
+                if (((a & FileAttributes.Directory) != 0) != dir) return -1;
+                if (dir) { Directory.Delete(full, false); return 1; }
+                length = new FileInfo(full).Length;
+                File.Delete(full);
+                return 1;
+            }
+            catch (FileNotFoundException) { return 0; }
+            catch (DirectoryNotFoundException) { return 0; }
+            catch { return -1; }
         }
 
         // ---------------- recycle bin ----------------

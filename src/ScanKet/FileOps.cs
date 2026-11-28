@@ -1,4 +1,4 @@
-// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -36,7 +36,7 @@ namespace ScanKet
         public static bool IsProtected(string path)
         {
             string p = Norm(path);
-            if (p.Length <= 2) return true;                                   // "c:" - drive root
+            if (p.Length <= 2) return true;                                   // "c:" – drive root
             if (Path.GetPathRoot(path) != null && Norm(Path.GetPathRoot(path)) == p) return true;
             var list = new List<string>();
             Action<Environment.SpecialFolder> add = delegate(Environment.SpecialFolder f)
@@ -284,7 +284,7 @@ namespace ScanKet
                     case "bin": Process.Start("explorer.exe", "::{645FF040-5081-101B-9F08-00AA002F954E}"); break;
                     case "cleanmgr":
                         {
-                            // %windir%\system32\cleanmgr.exe - Windows' own Disk Cleanup
+                            // %windir%\system32\cleanmgr.exe – Windows' own Disk Cleanup
                             string exe = Shell.Sys("cleanmgr.exe");
                             if (!File.Exists(exe)) throw new FileNotFoundException(exe);
                             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });

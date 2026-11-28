@@ -1,4 +1,4 @@
-﻿// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -44,7 +44,7 @@ namespace ScanKet
         public PerfForm(string letter)
         {
             wantLetter = letter;
-            Text = "ScanKet - " + Lang.T("perf_title");
+            Text = "ScanKet – " + Lang.T("perf_title");
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Font(9.5f);
@@ -87,7 +87,7 @@ namespace ScanKet
         static int Clamp(int v, int n) { return v < 0 || v >= n ? 0 : v; }
         static int Wrap(int v, int n) { return ((v % n) + n) % n; }
 
-        /// <summary>Option chip: left click - next value, right click - previous one.</summary>
+        /// <summary>Option chip: left click – next value, right click – previous one.</summary>
         NeonButton Chip(Color c, Action<int> change)
         {
             var b = new NeonButton { Accent = c };
@@ -310,7 +310,7 @@ namespace ScanKet
         {
             var d = Cur;
             var sb = new StringBuilder();
-            sb.Append("ScanKet ").Append(Program.Version).Append(" - ").Append(Lang.T("perf_title")).Append("\r\n");
+            sb.Append("ScanKet ").Append(Program.Version).Append(" – ").Append(Lang.T("perf_title")).Append("\r\n");
             if (d != null)
                 sb.Append(d.Root.TrimEnd('\\')).Append("  ").Append(OptimizeForm.KindText(d.Kind)).Append("  ").Append(d.Model).Append("  ").Append(d.Fs)
                   .Append("  ").Append(Theme.Size(d.Size)).Append("\r\n");

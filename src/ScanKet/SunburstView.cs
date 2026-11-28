@@ -1,4 +1,4 @@
-// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -260,7 +260,7 @@ namespace ScanKet
         void DrawSegments(Graphics g)
         {
             // Folders: solid glowing blocks with a bright "lip" on the outer edge (there is more inside).
-            // Files: neon tubes - dark glass inside, a glowing outline of their own colour.
+            // Files: neon tubes – dark glass inside, a glowing outline of their own colour.
             // Grouped small files: dim, hatched.
             foreach (var ring in rings)
                 foreach (var s in ring)
@@ -476,7 +476,7 @@ namespace ScanKet
             float w = Math.Min(Width - Theme.Sf(16), Math.Max(r * 3.2f, rOuter * 1.7f));
             float x = center.X - w / 2, y = center.Y + Theme.Sf(2);
             string t1 = Lang.T("start_hint"), t2 = Lang.T("drop_hint");
-            // soft backdrop under the text (drawn first, so the center ring stays on top) - grid lines do not cross the letters
+            // soft backdrop under the text (drawn first, so the center ring stays on top) – grid lines do not cross the letters
             var f1 = Theme.Font(10f, true); var f2 = Theme.Font(8.5f);
             float bw = Math.Min(w, Math.Max(g.MeasureString(t1, f1).Width, g.MeasureString(t2, f2).Width) + Theme.Sf(24));
             using (var p = Theme.Round(new RectangleF(center.X - bw / 2, y - Theme.Sf(3), bw, Theme.Sf(48)), Theme.Sf(10)))

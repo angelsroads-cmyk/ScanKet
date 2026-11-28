@@ -1,4 +1,4 @@
-﻿// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("ScanKet - Disk space analyzer")]
+[assembly: System.Reflection.AssemblyTitle("ScanKet – Disk space analyzer")]
 [assembly: System.Reflection.AssemblyProduct("ScanKet")]
 [assembly: System.Reflection.AssemblyDescription("Disk space analyzer. Author: Igor Ketov, angelsroads@gmail.com")]
 [assembly: System.Reflection.AssemblyCompany("Igor Ketov")]

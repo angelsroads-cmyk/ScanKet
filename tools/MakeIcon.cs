@@ -1,4 +1,4 @@
-// ScanKet — © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 // Draws the ScanKet logo (synthwave sunset sun) and writes a multi-size .ico.
 // 16/24/32/48 are stored as 32-bit BMP (works on Windows XP), 256 as PNG (Vista+).
 using System;

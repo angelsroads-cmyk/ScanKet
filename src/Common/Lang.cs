@@ -1,4 +1,4 @@
-﻿// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -74,16 +74,16 @@ namespace ScanKet
             {"ready", new[]{"Ready","Готово","就绪","Listo","Pronto","Prêt","Bereit","준비됨"}},
             {"scanning", new[]{"Scanning…","Сканирование…","正在扫描…","Analizando…","Scansione…","Analyse…","Scanne…","검사 중…"}},
             {"scan_done", new[]{"Scanned in {0:0.0} s","Просканировано за {0:0.0} с","扫描用时 {0:0.0} 秒","Analizado en {0:0.0} s","Scansione in {0:0.0} s","Analysé en {0:0.0} s","Gescannt in {0:0.0} s","{0:0.0}초 만에 검사 완료"}},
-            {"cancelled", new[]{"Scan stopped - partial result","Сканирование остановлено - частичный результат","扫描已停止 - 部分结果","Análisis detenido: resultado parcial","Scansione interrotta: risultato parziale","Analyse arrêtée - résultat partiel","Scan gestoppt - Teilergebnis","검사 중지됨 - 일부 결과"}},
+            {"cancelled", new[]{"Scan stopped – partial result","Сканирование остановлено – частичный результат","扫描已停止 – 部分结果","Análisis detenido: resultado parcial","Scansione interrotta: risultato parziale","Analyse arrêtée – résultat partiel","Scan gestoppt – Teilergebnis","검사 중지됨 – 일부 결과"}},
             {"denied", new[]{"no access: {0}","нет доступа: {0}","无法访问：{0}","sin acceso: {0}","senza accesso: {0}","accès refusé : {0}","kein Zugriff: {0}","접근 불가: {0}"}},
-            {"hint", new[]{"Click a sector - go deeper · click the center - go up · double-click - open file · mouse wheel - number of rings · right mouse button - more options",
-                           "Клик по сектору - вглубь · клик по центру - вверх · двойной клик - открыть файл · колесо мыши - число колец · правая кнопка мыши - дополнительные параметры",
-                           "单击扇区 - 深入 · 单击中心 - 返回上级 · 双击 - 打开文件 · 鼠标滚轮 - 层数 · 鼠标右键 - 更多选项",
-                           "Clic en un sector - entrar · clic en el centro - subir · doble clic - abrir archivo · rueda del ratón - número de anillos · botón derecho - más opciones",
-                           "Clic su un settore - entra · clic al centro - sali · doppio clic - apri file · rotella del mouse - numero di anelli · tasto destro - altre opzioni",
-                           "Clic sur un secteur - descendre · clic au centre - remonter · double-clic - ouvrir le fichier · molette - nombre d'anneaux · clic droit - plus d'options",
-                           "Sektor anklicken - tiefer · Mitte - nach oben · Doppelklick - Datei öffnen · Mausrad - Anzahl der Ringe · rechte Maustaste - weitere Optionen",
-                           "섹터 클릭 - 하위로 · 가운데 클릭 - 상위로 · 더블 클릭 - 파일 열기 · 마우스 휠 - 링 개수 · 마우스 오른쪽 버튼 - 추가 옵션"}},
+            {"hint", new[]{"Click a sector – go deeper · click the center – go up · double-click – open file · mouse wheel – number of rings · right mouse button – more options",
+                           "Клик по сектору – вглубь · клик по центру – вверх · двойной клик – открыть файл · колесо мыши – число колец · правая кнопка мыши – дополнительные параметры",
+                           "单击扇区 – 深入 · 单击中心 – 返回上级 · 双击 – 打开文件 · 鼠标滚轮 – 层数 · 鼠标右键 – 更多选项",
+                           "Clic en un sector – entrar · clic en el centro – subir · doble clic – abrir archivo · rueda del ratón – número de anillos · botón derecho – más opciones",
+                           "Clic su un settore – entra · clic al centro – sali · doppio clic – apri file · rotella del mouse – numero di anelli · tasto destro – altre opzioni",
+                           "Clic sur un secteur – descendre · clic au centre – remonter · double-clic – ouvrir le fichier · molette – nombre d'anneaux · clic droit – plus d'options",
+                           "Sektor anklicken – tiefer · Mitte – nach oben · Doppelklick – Datei öffnen · Mausrad – Anzahl der Ringe · rechte Maustaste – weitere Optionen",
+                           "섹터 클릭 – 하위로 · 가운데 클릭 – 상위로 · 더블 클릭 – 파일 열기 · 마우스 휠 – 링 개수 · 마우스 오른쪽 버튼 – 추가 옵션"}},
             {"q_pc", new[]{"This PC","Мой компьютер","此电脑","Este equipo","Questo PC","Ce PC","Dieser PC","내 PC"}},
             {"q_apps", new[]{"Programs and Features (install / uninstall)","Установка и удаление программ","程序和功能（安装/卸载）","Programas y características (instalar / desinstalar)","Programmi e funzionalità (installa / disinstalla)","Programmes et fonctionnalités (installer / désinstaller)","Programme und Features (installieren / deinstallieren)","프로그램 및 기능 (설치 / 제거)"}},
             {"q_mgmt", new[]{"Computer Management","Управление компьютером","计算机管理","Administración de equipos","Gestione computer","Gestion de l'ordinateur","Computerverwaltung","컴퓨터 관리"}},
@@ -252,13 +252,13 @@ namespace ScanKet
                 "Für den aktuellen Benutzer, ohne Administratorrechte. Startmenü-Verknüpfung; Deinstallation über Apps.","현재 사용자용, 관리자 권한이 필요 없습니다. 시작 메뉴 바로 가기를 만들고 '앱' / '프로그램 및 기능'에서 제거할 수 있습니다."}},
             {"s_portable", new[]{"Portable version","Портативная версия","便携版","Versión portátil","Versione portatile","Version portable","Portable Version","포터블 버전"}},
             {"s_portable_d", new[]{
-                "Into any folder or USB stick. No registry entries - settings are stored next to the program.",
-                "В любую папку или на флешку. Без записей в реестр - настройки хранятся рядом с программой.",
+                "Into any folder or USB stick. No registry entries – settings are stored next to the program.",
+                "В любую папку или на флешку. Без записей в реестр – настройки хранятся рядом с программой.",
                 "安装到任意文件夹或U盘。不写注册表--设置保存在程序旁边。",
                 "En cualquier carpeta o memoria USB. Sin registro: la configuración se guarda junto al programa.",
                 "In qualsiasi cartella o chiavetta USB. Nessuna voce di registro: le impostazioni restano accanto al programma.",
                 "Dans n'importe quel dossier ou clé USB. Aucune entrée de registre : les paramètres restent à côté du programme.",
-                "In einen beliebigen Ordner oder auf einen USB-Stick. Keine Registry-Einträge - Einstellungen liegen neben dem Programm.","원하는 폴더나 USB 메모리에 설치합니다. 레지스트리를 사용하지 않으며 설정은 프로그램 옆에 저장됩니다."}},
+                "In einen beliebigen Ordner oder auf einen USB-Stick. Keine Registry-Einträge – Einstellungen liegen neben dem Programm.","원하는 폴더나 USB 메모리에 설치합니다. 레지스트리를 사용하지 않으며 설정은 프로그램 옆에 저장됩니다."}},
             {"s_folder", new[]{"Destination folder:","Папка установки:","安装文件夹：","Carpeta de destino:","Cartella di destinazione:","Dossier de destination :","Zielordner:","설치 폴더:"}},
             {"s_browse", new[]{"Browse…","Обзор…","浏览…","Examinar…","Sfoglia…","Parcourir…","Durchsuchen…","찾아보기…"}},
             {"s_desktop", new[]{"Create a desktop shortcut","Создать ярлык на рабочем столе","创建桌面快捷方式","Crear acceso directo en el escritorio","Crea collegamento sul desktop","Créer un raccourci sur le Bureau","Desktop-Verknüpfung erstellen","바탕 화면 바로 가기 만들기"}},
@@ -280,7 +280,7 @@ namespace ScanKet
             {"s_dl", new[]{"Downloading Yandex Browser…","Загрузка Яндекс Браузера…","正在下载 Yandex 浏览器…","Descargando Yandex Browser…","Download di Yandex Browser…","Téléchargement de Yandex Browser…","Lade Yandex Browser herunter…","Yandex 브라우저 다운로드 중…"}},
             {"s_dl_fail", new[]{
                 "Yandex Browser could not be downloaded automatically, so its download page will open in your browser.",
-                "Не удалось автоматически загрузить Яндекс Браузер - страница загрузки откроется в вашем браузере.",
+                "Не удалось автоматически загрузить Яндекс Браузер – страница загрузки откроется в вашем браузере.",
                 "无法自动下载 Yandex 浏览器，将在浏览器中打开其下载页面。",
                 "No se pudo descargar Yandex Browser automáticamente; se abrirá su página de descarga.",
                 "Impossibile scaricare Yandex Browser automaticamente: si aprirà la pagina di download.",
@@ -289,7 +289,7 @@ namespace ScanKet
             {"s_uninst_q", new[]{"Remove ScanKet from this computer?","Удалить ScanKet с этого компьютера?","要从此计算机移除 ScanKet 吗？","¿Quitar ScanKet de este equipo?","Rimuovere ScanKet da questo computer?","Supprimer ScanKet de cet ordinateur ?","ScanKet von diesem Computer entfernen?","이 컴퓨터에서 ScanKet을 제거할까요?"}},
             {"s_uninst_done", new[]{"ScanKet has been removed.","ScanKet удалён.","ScanKet 已移除。","ScanKet se ha eliminado.","ScanKet è stato rimosso.","ScanKet a été supprimé.","ScanKet wurde entfernt.","ScanKet이 제거되었습니다."}},
             {"s_fail", new[]{"Installation failed:\n{0}","Ошибка установки:\n{0}","安装失败：\n{0}","Error de instalación:\n{0}","Installazione non riuscita:\n{0}","Échec de l'installation :\n{0}","Installation fehlgeschlagen:\n{0}","설치 실패:\n{0}"}},
-            {"s_net", new[]{"Requires .NET Framework 4.0 or newer (built into Windows 8-11).","Нужен .NET Framework 4.0 или новее (встроен в Windows 8-11).","需要 .NET Framework 4.0 或更高版本（Windows 8-11 已内置）。","Requiere .NET Framework 4.0 o superior (incluido en Windows 8-11).","Richiede .NET Framework 4.0 o successivo (incluso in Windows 8-11).","Nécessite .NET Framework 4.0 ou plus récent (inclus dans Windows 8-11).","Benötigt .NET Framework 4.0 oder neuer (in Windows 8-11 enthalten).",".NET Framework 4.0 이상이 필요합니다 (Windows 8-11에는 기본 포함)."}},
+            {"s_net", new[]{"Requires .NET Framework 4.0 or newer (built into Windows 8–11).","Нужен .NET Framework 4.0 или новее (встроен в Windows 8–11).","需要 .NET Framework 4.0 或更高版本（Windows 8–11 已内置）。","Requiere .NET Framework 4.0 o superior (incluido en Windows 8–11).","Richiede .NET Framework 4.0 o successivo (incluso in Windows 8–11).","Nécessite .NET Framework 4.0 ou plus récent (inclus dans Windows 8–11).","Benötigt .NET Framework 4.0 oder neuer (in Windows 8–11 enthalten).",".NET Framework 4.0 이상이 필요합니다 (Windows 8-11에는 기본 포함)."}},
         };
     }
 }

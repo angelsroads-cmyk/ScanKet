@@ -1,4 +1,4 @@
-// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -56,7 +56,7 @@ namespace ScanKet
             foreach (var p in Process.GetProcessesByName("ScanKet"))
             {
                 try { if (string.Equals(p.MainModule.FileName, target, StringComparison.OrdinalIgnoreCase)) return true; }
-                catch { return true; } // cannot inspect - be safe
+                catch { return true; } // cannot inspect – be safe
                 finally { p.Dispose(); }
             }
             return false;
@@ -151,7 +151,7 @@ namespace ScanKet
                 st.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { target });
                 st.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { workDir });
                 st.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { target + ",0" });
-                st.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "ScanKet - disk space analyzer" });
+                st.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "ScanKet – disk space analyzer" });
                 st.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
                 Marshal.ReleaseComObject(sc);
             }

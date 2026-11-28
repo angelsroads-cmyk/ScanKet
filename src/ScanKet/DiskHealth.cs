@@ -1,4 +1,4 @@
-// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -130,7 +130,7 @@ namespace ScanKet
             return res;
         }
 
-        /// <summary>What kind of storage a volume lives on - decides which optimization is allowed.</summary>
+        /// <summary>What kind of storage a volume lives on – decides which optimization is allowed.</summary>
         public static VolumeKind Classify(string root, out string model)
         {
             model = "";
@@ -173,11 +173,11 @@ namespace ScanKet
                 BitConverter.GetBytes(8).CopyTo(tq, 0);
                 var to = new byte[12];
                 bool trim = Ioctl(h, IOCTL_STORAGE_QUERY_PROPERTY, tq, to) && BitConverter.ToInt32(to, 4) >= 9 && to[8] != 0;
-                if (seekKnown && spo[8] != 0) return VolumeKind.Hdd;   // spinning disk (SMR hard disks may report TRIM too - still an HDD)
+                if (seekKnown && spo[8] != 0) return VolumeKind.Hdd;   // spinning disk (SMR hard disks may report TRIM too – still an HDD)
                 if (seekKnown && (trim || bus == 3 || bus == 11)) return VolumeKind.Ssd;
                 if (!seekKnown && trim) return VolumeKind.Ssd;
             }
-            return VolumeKind.Unknown;   // Windows XP / Vista cannot tell - we never defragment on a guess
+            return VolumeKind.Unknown;   // Windows XP / Vista cannot tell – we never defragment on a guess
         }
 
         static DiskData ReadDisk(int n)

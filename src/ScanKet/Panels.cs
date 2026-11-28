@@ -1,4 +1,4 @@
-// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -521,7 +521,7 @@ namespace ScanKet
         public ListDialog(string title, string[] columns, int[] widths)
         {
             this.title = title;
-            Text = "ScanKet - " + title;
+            Text = "ScanKet – " + title;
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Font(9.5f);

@@ -1,4 +1,4 @@
-﻿// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -36,13 +36,13 @@ namespace ScanKet
 
     /// <summary>
     /// Safe cleaner. Rules that protect the system:
-    /// - only content of known cache / temp folders is removed, never the folders themselves, never anything outside them;
-    /// - junctions and symbolic links are never followed - every item is opened first, its real location is checked
+    /// – only content of known cache / temp folders is removed, never the folders themselves, never anything outside them;
+    /// – junctions and symbolic links are never followed – every item is opened first, its real location is checked
     ///   through the handle and it is deleted through that same handle, so a folder swapped for a link cannot redirect it;
-    /// - in C:\Windows\Temp (writable by every user) only files of the system, administrators or the current user are removed;
-    /// - read-only, system and recently changed temp files are kept, files in use are skipped;
-    /// - cookies, passwords, history, sessions and bookmarks of browsers are never touched - only caches;
-    /// - the registry part removes only references to files that are missing on a ready local fixed disk,
+    /// – in C:\Windows\Temp (writable by every user) only files of the system, administrators or the current user are removed;
+    /// – read-only, system and recently changed temp files are kept, files in use are skipped;
+    /// – cookies, passwords, history, sessions and bookmarks of browsers are never touched – only caches;
+    /// – the registry part removes only references to files that are missing on a ready local fixed disk,
     ///   and every change is exported to a .reg backup first.
     /// </summary>
     public static class Cleaner
@@ -310,7 +310,7 @@ namespace ScanKet
         // A path checked during the analysis may be changed before the deletion: someone may replace a folder on the way
         // with a junction / symbolic link (C:\Windows\Temp is writable by every user). An elevated cleaner would then
         // delete a file somewhere else. Therefore the object is OPENED first, its real location is read from the handle
-        // (GetFinalPathNameByHandle) and checked, and the deletion is done through that same handle - whatever happens
+        // (GetFinalPathNameByHandle) and checked, and the deletion is done through that same handle – whatever happens
         // to the path afterwards, only the checked object can be deleted.
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr tmpl);
@@ -638,7 +638,7 @@ namespace ScanKet
                     exported[full] = ok;
                     if (!ok && error == null) error = Lang.T("c_backup_fail") + ": " + full;
                 }
-                if (!ok) continue;   // no backup - no change
+                if (!ok) continue;   // no backup – no change
                 try
                 {
                     var hive = i.Hive == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser;

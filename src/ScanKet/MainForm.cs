@@ -1,4 +1,4 @@
-﻿// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -492,7 +492,7 @@ namespace ScanKet
             info.SetView(n);
             info.SetItem(null);
             info.InvalidateTypes();
-            Text = "ScanKet - " + n.FullPath;
+            Text = "ScanKet – " + n.FullPath;
             UpdateTiles();
             UpdateButtons();
         }
@@ -649,7 +649,7 @@ namespace ScanKet
             List<FsNode> list;
             if (n.IsGroup) { list = new List<FsNode>(n.GroupItems); list.Sort(delegate(FsNode a, FsNode b) { return b.Size.CompareTo(a.Size); }); }
             else list = Scanner.LargestFiles(n, 500);
-            using (var d = new ListDialog(Lang.T("largest_title") + " - " + (n.IsGroup ? n.Parent.Name : n.Name),
+            using (var d = new ListDialog(Lang.T("largest_title") + " – " + (n.IsGroup ? n.Parent.Name : n.Name),
                 new[] { Lang.T("col_name"), Lang.T("col_size"), Lang.T("col_path") }, new[] { 260, 110, 420 }))
             {
                 foreach (var f in list)
@@ -674,7 +674,7 @@ namespace ScanKet
         void ShowTypes(FsNode n)
         {
             var stats = Scanner.Extensions(n);
-            using (var d = new ListDialog(Lang.T("types_title") + " - " + n.Name,
+            using (var d = new ListDialog(Lang.T("types_title") + " – " + n.Name,
                 new[] { Lang.T("col_ext"), Lang.T("col_count"), Lang.T("col_size"), "%" }, new[] { 220, 120, 140, 90 }))
             {
                 foreach (var s in stats)

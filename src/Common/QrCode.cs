@@ -1,4 +1,4 @@
-// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,7 +6,7 @@ using System.Text;
 
 namespace ScanKet
 {
-    /// <summary>Minimal QR code encoder (ISO/IEC 18004): byte mode, error correction level M, versions 1-10.
+    /// <summary>Minimal QR code encoder (ISO/IEC 18004): byte mode, error correction level M, versions 1–10.
     /// Enough for payment addresses and links; no external libraries needed.</summary>
     public class QrCode
     {
@@ -258,7 +258,7 @@ namespace ScanKet
                 }
         }
 
-        /// <summary>Simplified penalty (runs, 2×2 blocks, finder-like patterns, dark balance) - only used to pick a good mask.</summary>
+        /// <summary>Simplified penalty (runs, 2×2 blocks, finder-like patterns, dark balance) – only used to pick a good mask.</summary>
         int Penalty()
         {
             int p = 0;

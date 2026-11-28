@@ -1,4 +1,4 @@
-﻿// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -50,7 +50,7 @@ namespace ScanKet
             isAdmin = admin;
             filter = filterPath;
             wantLetter = !string.IsNullOrEmpty(filterPath) ? Path.GetPathRoot(filterPath) : letter;
-            Text = "ScanKet - " + Lang.T("o_title");
+            Text = "ScanKet – " + Lang.T("o_title");
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.Font(9.5f);

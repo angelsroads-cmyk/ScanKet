@@ -1,4 +1,4 @@
-// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,7 +17,7 @@ namespace ScanKet
         public long Files;              // files inside (1 for a file)
         public long Dirs;               // sub-folders inside (not counting itself)
         public bool IsDir;
-        public bool IsLink;             // junction / symlink - not followed (prevents loops)
+        public bool IsLink;             // junction / symlink – not followed (prevents loops)
         public bool Denied;
         public long WriteTime;          // FILETIME (UTC)
         public string RootPath;         // only for the scan root

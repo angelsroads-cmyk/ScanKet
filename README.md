@@ -1,4 +1,4 @@
-# ScanKet — see what eats your disk
+# ScanKet – see what eats your disk
 
 **English** · [Русский](README.ru.md)
 

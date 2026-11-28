@@ -1,0 +1,513 @@
+// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+
+namespace ScanKet
+{
+    /// <summary>One group of junk files the user can tick (temporary files, a browser cache, ...).</summary>
+    public class CleanTarget
+    {
+        public string Id, Group, Title, Desc;
+        public bool Default, Admin, Recycle;
+        public string Process;                     // running browser: skip it, its cache is in use
+        public Func<List<string>> Roots;           // folders whose CONTENT may be removed (never the folder itself)
+        public Func<List<string>> Single;          // single files (e.g. MEMORY.DMP)
+        public string[] Patterns = { "*" };
+        public bool Recurse = true;
+        public int MinAgeHours;                    // keep files changed recently (they may still be in use)
+        // results of the last analysis
+        public readonly List<KeyValuePair<string, long>> Files = new List<KeyValuePair<string, long>>();
+        public readonly List<string> UsedRoots = new List<string>();
+        public long Bytes, Count;
+        public string Note;
+    }
+
+    /// <summary>A registry entry that points to something that no longer exists.</summary>
+    public class RegIssue
+    {
+        public string Category, Hive, Key, Value, Path;   // Value == null: the whole key (App Paths entry)
+        public string Display { get { return Hive + "\\" + Key + (Value != null ? "  →  " + (Value.Length == 0 ? "(default)" : Value) : ""); } }
+    }
+
+    /// <summary>
+    /// Safe cleaner. Rules that protect the system:
+    /// - only content of known cache / temp folders is removed, never the folders themselves, never anything outside them;
+    /// - junctions and symbolic links are never followed;
+    /// - read-only, system and recently changed temp files are kept, files in use are skipped;
+    /// - cookies, passwords, history, sessions and bookmarks of browsers are never touched - only caches;
+    /// - the registry part removes only references to files that are missing on a ready local fixed disk,
+    ///   and every change is exported to a .reg backup first.
+    /// </summary>
+    public static class Cleaner
+    {
+        static string Env(Environment.SpecialFolder f) { try { return Environment.GetFolderPath(f); } catch { return ""; } }
+        static string LocalApp { get { return Env(Environment.SpecialFolder.LocalApplicationData); } }
+        static string RoamApp { get { return Env(Environment.SpecialFolder.ApplicationData); } }
+        static string WinDir { get { return Environment.GetEnvironmentVariable("WINDIR") ?? "C:\\Windows"; } }
+        static string ProgData { get { return Env(Environment.SpecialFolder.CommonApplicationData); } }
+        static List<string> L(params string[] p) { return new List<string>(p); }
+
+        public static List<CleanTarget> Targets()
+        {
+            var t = new List<CleanTarget>();
+            t.Add(new CleanTarget { Id = "temp", Group = "c_g_win", Default = true, MinAgeHours = 24, Roots = delegate { return L(Path.GetTempPath()); } });
+            t.Add(new CleanTarget { Id = "wintemp", Group = "c_g_win", Default = true, Admin = true, MinAgeHours = 24, Roots = delegate { return L(Path.Combine(WinDir, "Temp")); } });
+            t.Add(new CleanTarget { Id = "recycle", Group = "c_g_win", Default = false, Recycle = true });
+            t.Add(new CleanTarget
+            {
+                Id = "wer", Group = "c_g_win", Default = true,
+                Roots = delegate
+                {
+                    return L(Path.Combine(LocalApp, @"Microsoft\Windows\WER\ReportArchive"), Path.Combine(LocalApp, @"Microsoft\Windows\WER\ReportQueue"),
+                        Path.Combine(ProgData, @"Microsoft\Windows\WER\ReportArchive"), Path.Combine(ProgData, @"Microsoft\Windows\WER\ReportQueue"),
+                        Path.Combine(ProgData, @"Microsoft\Windows\WER\Temp"));
+                }
+            });
+            t.Add(new CleanTarget
+            {
+                Id = "dumps", Group = "c_g_win", Default = true, Patterns = new[] { "*.dmp", "*.mdmp", "*.hdmp" },
+                Roots = delegate { return L(Path.Combine(LocalApp, "CrashDumps"), Path.Combine(WinDir, "Minidump"), Path.Combine(WinDir, "LiveKernelReports")); },
+                Single = delegate { return L(Path.Combine(WinDir, "MEMORY.DMP")); }
+            });
+            t.Add(new CleanTarget
+            {
+                Id = "shader", Group = "c_g_win", Default = true,
+                Roots = delegate
+                {
+                    return L(Path.Combine(LocalApp, "D3DSCache"), Path.Combine(LocalApp, @"NVIDIA\DXCache"), Path.Combine(LocalApp, @"NVIDIA\GLCache"),
+                        Path.Combine(LocalApp, @"AMD\DxCache"), Path.Combine(LocalApp, @"AMD\DxcCache"), Path.Combine(LocalApp, @"AMD\GLCache"), Path.Combine(LocalApp, @"Intel\ShaderCache"));
+                }
+            });
+            t.Add(new CleanTarget { Id = "inet", Group = "c_g_win", Default = true, Roots = delegate { return L(Path.Combine(LocalApp, @"Microsoft\Windows\INetCache"), Path.Combine(LocalApp, @"Microsoft\Windows\Temporary Internet Files")); } });
+            t.Add(new CleanTarget { Id = "thumbs", Group = "c_g_win", Default = false, Recurse = false, Patterns = new[] { "thumbcache_*.db", "iconcache_*.db" }, Roots = delegate { return L(Path.Combine(LocalApp, @"Microsoft\Windows\Explorer")); } });
+            t.Add(new CleanTarget { Id = "logs", Group = "c_g_win", Default = false, Admin = true, MinAgeHours = 24 * 7, Patterns = new[] { "*.log", "*.cab" }, Roots = delegate { return L(Path.Combine(WinDir, @"Logs\CBS"), Path.Combine(WinDir, @"Logs\DISM")); } });
+            t.Add(new CleanTarget { Id = "recent", Group = "c_g_win", Default = false, Recurse = false, Patterns = new[] { "*.lnk" }, Roots = delegate { return L(Path.Combine(RoamApp, @"Microsoft\Windows\Recent")); } });
+
+            Chromium(t, "chrome", "Google Chrome", "chrome", Path.Combine(LocalApp, @"Google\Chrome\User Data"));
+            Chromium(t, "edge", "Microsoft Edge", "msedge", Path.Combine(LocalApp, @"Microsoft\Edge\User Data"));
+            Chromium(t, "yandex", "Yandex Browser", "browser", Path.Combine(LocalApp, @"Yandex\YandexBrowser\User Data"));
+            Chromium(t, "opera", "Opera", "opera", Path.Combine(LocalApp, @"Opera Software\Opera Stable"));
+            Chromium(t, "operagx", "Opera GX", "opera", Path.Combine(LocalApp, @"Opera Software\Opera GX Stable"));
+            Chromium(t, "brave", "Brave", "brave", Path.Combine(LocalApp, @"BraveSoftware\Brave-Browser\User Data"));
+            Chromium(t, "vivaldi", "Vivaldi", "vivaldi", Path.Combine(LocalApp, @"Vivaldi\User Data"));
+            string ff = Path.Combine(LocalApp, @"Mozilla\Firefox\Profiles");
+            if (Directory.Exists(ff))
+                t.Add(new CleanTarget
+                {
+                    Id = "firefox", Group = "c_g_browsers", Title = "Mozilla Firefox", Default = true, Process = "firefox",
+                    Roots = delegate
+                    {
+                        var r = new List<string>();
+                        foreach (var p in SafeDirs(ff))
+                            foreach (var sub in new[] { "cache2", "startupCache", "thumbnails", "jumpListCache" }) r.Add(Path.Combine(p, sub));
+                        return r;
+                    }
+                });
+
+            foreach (var x in t)
+            {
+                if (x.Title == null) x.Title = Lang.T("c_" + x.Id);
+                if (x.Desc == null) x.Desc = x.Group == "c_g_browsers" ? Lang.T("c_browser_d") : Lang.T("c_" + x.Id + "_d");
+            }
+            return t;
+        }
+
+        static void Chromium(List<CleanTarget> t, string id, string title, string process, string userData)
+        {
+            if (!Directory.Exists(userData)) return;
+            t.Add(new CleanTarget
+            {
+                Id = id, Group = "c_g_browsers", Title = title, Default = true, Process = process,
+                Roots = delegate
+                {
+                    var r = new List<string>();
+                    var profiles = new List<string> { userData };   // Opera keeps the profile right in "Opera Stable"
+                    foreach (var p in SafeDirs(userData))
+                    {
+                        string n = Path.GetFileName(p);
+                        if (n == "Default" || n.StartsWith("Profile ") || n == "Guest Profile" || n == "System Profile") profiles.Add(p);
+                    }
+                    foreach (var p in profiles)
+                        foreach (var sub in new[] { "Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "ShaderCache", "GrShaderCache", "GraphiteDawnCache" })
+                            r.Add(Path.Combine(p, sub));
+                    return r;
+                }
+            });
+        }
+
+        static IEnumerable<string> SafeDirs(string dir)
+        {
+            string[] d;
+            try { d = Directory.GetDirectories(dir); } catch { d = new string[0]; }
+            foreach (var x in d)
+            {
+                try { if ((File.GetAttributes(x) & FileAttributes.ReparsePoint) != 0) continue; } catch { continue; }
+                yield return x;
+            }
+        }
+
+        // ---------------- safety ----------------
+        static readonly List<string> Protected = new List<string>();
+
+        static bool SafeRoot(string root)
+        {
+            try
+            {
+                string full = Path.GetFullPath(root).TrimEnd('\\');
+                if (full.Length <= 3) return false;   // a drive root
+                if (Protected.Count == 0)
+                    foreach (var p in new[] { WinDir, Environment.SystemDirectory, Env(Environment.SpecialFolder.ProgramFiles), Environment.GetEnvironmentVariable("ProgramFiles(x86)"),
+                        Environment.GetEnvironmentVariable("USERPROFILE"), LocalApp, RoamApp, ProgData, Env(Environment.SpecialFolder.Desktop), Env(Environment.SpecialFolder.Personal) })
+                        if (!string.IsNullOrEmpty(p)) Protected.Add(Path.GetFullPath(p).TrimEnd('\\'));
+                foreach (var p in Protected) if (string.Equals(p, full, StringComparison.OrdinalIgnoreCase)) return false;
+                if (!Directory.Exists(full)) return false;
+                if ((File.GetAttributes(full) & FileAttributes.ReparsePoint) != 0) return false;
+                return true;
+            }
+            catch { return false; }
+        }
+
+        static bool Inside(string file, string root)
+        {
+            try
+            {
+                string f = Path.GetFullPath(file), r = Path.GetFullPath(root).TrimEnd('\\') + "\\";
+                return f.StartsWith(r, StringComparison.OrdinalIgnoreCase) && f.Length > r.Length;
+            }
+            catch { return false; }
+        }
+
+        static bool Running(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            try { var p = System.Diagnostics.Process.GetProcessesByName(name); bool r = p.Length > 0; foreach (var x in p) x.Dispose(); return r; }
+            catch { return false; }
+        }
+
+        // ---------------- analysis ----------------
+        public static void Analyze(CleanTarget t, bool admin, Func<bool> cancel)
+        {
+            t.Files.Clear(); t.UsedRoots.Clear(); t.Bytes = 0; t.Count = 0; t.Note = null;
+            if (t.Recycle)
+            {
+                long size, items;
+                if (RecycleInfo(out size, out items)) { t.Bytes = size; t.Count = items; }
+                return;
+            }
+            if (Running(t.Process)) { t.Note = Lang.T("c_close_browser"); return; }
+            DateTime limit = DateTime.Now.AddHours(-t.MinAgeHours);
+            if (t.Roots != null)
+                foreach (var root in t.Roots())
+                {
+                    if (cancel()) return;
+                    if (!SafeRoot(root)) continue;
+                    t.UsedRoots.Add(Path.GetFullPath(root).TrimEnd('\\'));
+                    Collect(t, root, root, limit, cancel, 0);
+                }
+            if (t.Single != null)
+                foreach (var f in t.Single())
+                    try
+                    {
+                        var fi = new FileInfo(f);
+                        if (fi.Exists) { t.Files.Add(new KeyValuePair<string, long>(fi.FullName, fi.Length)); t.Bytes += fi.Length; t.Count++; }
+                    }
+                    catch { }
+            if (t.Admin && !admin && t.Count == 0) t.Note = Lang.T("c_need_admin");
+        }
+
+        static void Collect(CleanTarget t, string root, string dir, DateTime limit, Func<bool> cancel, int depth)
+        {
+            if (depth > 40 || cancel()) return;
+            foreach (var pattern in t.Patterns)
+            {
+                string[] files;
+                try { files = Directory.GetFiles(dir, pattern); } catch { files = new string[0]; }
+                foreach (var f in files)
+                {
+                    try
+                    {
+                        var fi = new FileInfo(f);
+                        if ((fi.Attributes & (FileAttributes.ReadOnly | FileAttributes.System | FileAttributes.ReparsePoint)) != 0) continue;
+                        if (t.MinAgeHours > 0 && fi.LastWriteTime > limit) continue;
+                        if (!Inside(fi.FullName, root)) continue;
+                        t.Files.Add(new KeyValuePair<string, long>(fi.FullName, fi.Length));
+                        t.Bytes += fi.Length; t.Count++;
+                    }
+                    catch { }
+                }
+            }
+            if (!t.Recurse) return;
+            foreach (var d in SafeDirs(dir)) Collect(t, root, d, limit, cancel, depth + 1);
+        }
+
+        /// <summary>Deletes what Analyze found. Returns freed bytes; 'skipped' counts files that were in use or protected.</summary>
+        public static long Clean(CleanTarget t, Func<bool> cancel, out long deleted, out long skipped)
+        {
+            deleted = 0; skipped = 0;
+            if (t.Recycle)
+            {
+                long size, items;
+                RecycleInfo(out size, out items);
+                if (items == 0) return 0;
+                if (SHEmptyRecycleBin(IntPtr.Zero, null, 0x1 | 0x2 | 0x4) == 0) { deleted = items; return size; }
+                skipped = items;
+                return 0;
+            }
+            if (Running(t.Process)) { skipped = t.Count; return 0; }
+            long freed = 0;
+            foreach (var kv in t.Files)
+            {
+                if (cancel()) break;
+                bool allowed = false;
+                foreach (var r in t.UsedRoots) if (Inside(kv.Key, r)) { allowed = true; break; }
+                if (!allowed && t.Single != null) foreach (var s in t.Single()) if (string.Equals(s, kv.Key, StringComparison.OrdinalIgnoreCase)) allowed = true;
+                if (!allowed) { skipped++; continue; }
+                try
+                {
+                    var fi = new FileInfo(kv.Key);
+                    if (!fi.Exists) continue;
+                    if ((fi.Attributes & (FileAttributes.ReadOnly | FileAttributes.System | FileAttributes.ReparsePoint)) != 0) { skipped++; continue; }
+                    long len = fi.Length;
+                    fi.Delete();
+                    freed += len; deleted++;
+                }
+                catch { skipped++; }
+            }
+            // remove sub-folders that became empty (never the root itself)
+            DateTime limit = DateTime.Now.AddHours(-Math.Max(1, t.MinAgeHours));
+            foreach (var r in t.UsedRoots) if (t.Recurse) RemoveEmpty(r, r, 0, limit);
+            return freed;
+        }
+
+        static void RemoveEmpty(string root, string dir, int depth, DateTime limit)
+        {
+            if (depth > 40) return;
+            foreach (var d in SafeDirs(dir))
+            {
+                RemoveEmpty(root, d, depth + 1, limit);
+                try
+                {
+                    // a folder created a moment ago may belong to a running program: keep it
+                    if (Inside(d, root) && Directory.GetCreationTime(d) < limit && Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d, false);
+                }
+                catch { }
+            }
+        }
+
+        // ---------------- recycle bin ----------------
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] struct RB32 { public int cbSize; public long Size, Items; }
+        [StructLayout(LayoutKind.Sequential, Pack = 8)] struct RB64 { public int cbSize; public long Size, Items; }
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHQueryRecycleBinW")] static extern int Query32(string root, ref RB32 info);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHQueryRecycleBinW")] static extern int Query64(string root, ref RB64 info);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHEmptyRecycleBin(IntPtr hwnd, string root, uint flags);
+
+        static bool RecycleInfo(out long size, out long items)
+        {
+            size = items = 0;
+            try
+            {
+                if (IntPtr.Size == 8)
+                {
+                    var i = new RB64 { cbSize = Marshal.SizeOf(typeof(RB64)) };
+                    if (Query64(null, ref i) != 0) return false;
+                    size = i.Size; items = i.Items;
+                }
+                else
+                {
+                    var i = new RB32 { cbSize = Marshal.SizeOf(typeof(RB32)) };
+                    if (Query32(null, ref i) != 0) return false;
+                    size = i.Size; items = i.Items;
+                }
+                return true;
+            }
+            catch { return false; }
+        }
+
+        // ---------------- registry ----------------
+        public static readonly string[] RegCategories = { "r_mui", "r_run", "r_apppaths", "r_shared", "r_help" };
+
+        public static List<RegIssue> ScanRegistry(ICollection<string> categories, bool admin)
+        {
+            var res = new List<RegIssue>();
+            if (categories.Contains("r_mui"))
+            {
+                ScanValueNames(res, "r_mui", Registry.CurrentUser, "HKCU", @"Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache", MuiPath);
+                ScanValueNames(res, "r_mui", Registry.CurrentUser, "HKCU", @"Software\Microsoft\Windows\ShellNoRoam\MUICache", MuiPath);   // Windows XP
+            }
+            if (categories.Contains("r_run"))
+            {
+                ScanValueData(res, "r_run", Registry.CurrentUser, "HKCU", @"Software\Microsoft\Windows\CurrentVersion\Run");
+                if (admin) ScanValueData(res, "r_run", Registry.LocalMachine, "HKLM", @"Software\Microsoft\Windows\CurrentVersion\Run");
+            }
+            if (categories.Contains("r_apppaths"))
+            {
+                ScanAppPaths(res, Registry.CurrentUser, "HKCU");
+                if (admin) ScanAppPaths(res, Registry.LocalMachine, "HKLM");
+            }
+            if (categories.Contains("r_shared") && admin)
+                ScanValueNames(res, "r_shared", Registry.LocalMachine, "HKLM", @"Software\Microsoft\Windows\CurrentVersion\SharedDLLs", delegate(string n) { return n; });
+            if (categories.Contains("r_help") && admin)
+                foreach (var key in new[] { @"Software\Microsoft\Windows\Help", @"Software\Microsoft\Windows\HTML Help" })
+                    try
+                    {
+                        using (var k = Registry.LocalMachine.OpenSubKey(key))
+                        {
+                            if (k == null) continue;
+                            foreach (var n in k.GetValueNames())
+                            {
+                                string dir = k.GetValue(n) as string;
+                                if (string.IsNullOrEmpty(n) || string.IsNullOrEmpty(dir)) continue;
+                                string p;
+                                if (Missing(Path.Combine(dir, n), true, out p)) res.Add(new RegIssue { Category = "r_help", Hive = "HKLM", Key = key, Value = n, Path = p });
+                            }
+                        }
+                    }
+                    catch { }
+            return res;
+        }
+
+        static string MuiPath(string name)
+        {
+            if (name.StartsWith("@") || name.Equals("LangID", StringComparison.OrdinalIgnoreCase)) return null;
+            foreach (var suf in new[] { ".FriendlyAppName", ".ApplicationCompany" })
+                if (name.EndsWith(suf, StringComparison.OrdinalIgnoreCase)) return name.Substring(0, name.Length - suf.Length);
+            return name;
+        }
+
+        static void ScanValueNames(List<RegIssue> res, string cat, RegistryKey hive, string hiveName, string key, Func<string, string> pathOf)
+        {
+            try
+            {
+                using (var k = hive.OpenSubKey(key))
+                {
+                    if (k == null) return;
+                    foreach (var n in k.GetValueNames())
+                    {
+                        string raw = string.IsNullOrEmpty(n) ? null : pathOf(n);
+                        string p;
+                        if (raw != null && Missing(raw, true, out p)) res.Add(new RegIssue { Category = cat, Hive = hiveName, Key = key, Value = n, Path = p });
+                    }
+                }
+            }
+            catch { }
+        }
+
+        static void ScanValueData(List<RegIssue> res, string cat, RegistryKey hive, string hiveName, string key)
+        {
+            try
+            {
+                using (var k = hive.OpenSubKey(key))
+                {
+                    if (k == null) return;
+                    foreach (var n in k.GetValueNames())
+                    {
+                        string cmd = k.GetValue(n) as string, p;
+                        if (string.IsNullOrEmpty(n) || string.IsNullOrEmpty(cmd)) continue;
+                        if (Missing(cmd, false, out p)) res.Add(new RegIssue { Category = cat, Hive = hiveName, Key = key, Value = n, Path = p });
+                    }
+                }
+            }
+            catch { }
+        }
+
+        static void ScanAppPaths(List<RegIssue> res, RegistryKey hive, string hiveName)
+        {
+            const string key = @"Software\Microsoft\Windows\CurrentVersion\App Paths";
+            try
+            {
+                using (var k = hive.OpenSubKey(key))
+                {
+                    if (k == null) return;
+                    foreach (var sub in k.GetSubKeyNames())
+                        using (var s = k.OpenSubKey(sub))
+                        {
+                            string v = s == null ? null : s.GetValue("") as string, p;
+                            if (!string.IsNullOrEmpty(v) && Missing(v, false, out p)) res.Add(new RegIssue { Category = "r_apppaths", Hive = hiveName, Key = key + "\\" + sub, Value = null, Path = p });
+                        }
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>True only when we are sure: an absolute path on a ready, local fixed disk that has no such file or folder.</summary>
+        static bool Missing(string raw, bool whole, out string path)
+        {
+            path = null;
+            try
+            {
+                string s = Environment.ExpandEnvironmentVariables(raw.Trim());
+                if (s.StartsWith("\""))
+                {
+                    int q = s.IndexOf('"', 1);
+                    if (q < 0) return false;
+                    s = s.Substring(1, q - 1);
+                }
+                else if (!whole)
+                {
+                    int i = s.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+                    if (i < 0) return false;
+                    s = s.Substring(0, i + 4);
+                }
+                s = s.Trim();
+                if (s.Length < 4 || s[1] != ':' || s[2] != '\\' || !char.IsLetter(s[0])) return false;
+                if (s.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || s.IndexOfAny(new[] { '*', '?' }) >= 0) return false;
+                var di = new DriveInfo(s.Substring(0, 1));
+                if (di.DriveType != DriveType.Fixed || !di.IsReady) return false;
+                if (File.Exists(s) || Directory.Exists(s)) return false;
+                // a 32-bit view of System32 would hide 64-bit files: check the real folder too
+                string sys32 = Path.Combine(WinDir, "System32");
+                if (s.StartsWith(sys32, StringComparison.OrdinalIgnoreCase))
+                {
+                    string alt = Path.Combine(WinDir, "Sysnative") + s.Substring(sys32.Length);
+                    if (File.Exists(alt)) return false;
+                }
+                path = s;
+                return true;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Exports every key that will be changed into .reg files, then removes the listed entries.</summary>
+        public static int FixRegistry(List<RegIssue> issues, out string backupDir, out string error)
+        {
+            error = null;
+            backupDir = Path.Combine(Path.Combine(Env(Environment.SpecialFolder.Personal), "ScanKet Backup"), "Registry " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss"));
+            try { Directory.CreateDirectory(backupDir); }
+            catch (Exception ex) { error = ex.Message; return 0; }
+            var exported = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            int n = 0, fixedCount = 0;
+            foreach (var i in issues)
+            {
+                string full = i.Hive + "\\" + i.Key;
+                bool ok;
+                if (!exported.TryGetValue(full, out ok))
+                {
+                    string o;
+                    string file = Path.Combine(backupDir, (++n).ToString("000") + ".reg");
+                    ok = Shell.Run(Shell.Sys("reg.exe"), "export \"" + full + "\" \"" + file + "\" /y", 60000, out o) == 0 && File.Exists(file);
+                    exported[full] = ok;
+                    if (!ok && error == null) error = Lang.T("c_backup_fail") + ": " + full;
+                }
+                if (!ok) continue;   // no backup - no change
+                try
+                {
+                    var hive = i.Hive == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser;
+                    if (i.Value == null)
+                    {
+                        hive.DeleteSubKeyTree(i.Key);
+                        fixedCount++;
+                    }
+                    else
+                        using (var k = hive.OpenSubKey(i.Key, true))
+                            if (k != null) { k.DeleteValue(i.Value, false); fixedCount++; }
+                }
+                catch (Exception ex) { if (error == null) error = ex.Message; }
+            }
+            return fixedCount;
+        }
+    }
+}

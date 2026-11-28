@@ -1,0 +1,58 @@
+ScanKet - лицензионное соглашение / License Agreement
+© 2026 Игорь Кетов (Igor Ketov), angelsroads@gmail.com. Все права защищены. All rights reserved.
+
+=== РУССКИЙ ===
+
+1. Программа для ЭВМ «ScanKet» (далее - Программа), включая исходный код, интерфейс,
+   графическое оформление, значки и документацию, является объектом авторского права
+   (ст. 1259, 1261 ГК РФ). Исключительное право на Программу принадлежит автору -
+   Игорю Кетову.
+
+2. Автор безвозмездно предоставляет пользователю простую (неисключительную) лицензию
+   на установку и использование Программы на любом количестве компьютеров в личных
+   и коммерческих целях без ограничения срока.
+
+3. Без письменного разрешения автора запрещается:
+   - продавать Программу, сдавать её в аренду или распространять за плату;
+   - изменять, декомпилировать, дизассемблировать Программу, создавать производные
+     программы, за исключением случаев, прямо разрешённых законом (ст. 1280 ГК РФ);
+   - удалять или изменять сведения об авторе и знаки охраны авторского права;
+   - распространять изменённые копии Программы или выдавать Программу за свою.
+
+4. Распространять неизменённый дистрибутив (инсталлятор или портативный архив)
+   разрешается бесплатно при условии сохранения этого соглашения и сведений об авторе.
+
+5. Программа предоставляется «как есть». Автор не несёт ответственности за убытки,
+   возникшие в результате использования Программы, в том числе функций удаления
+   файлов, очистки и дефрагментации. Перед обслуживанием дисков рекомендуется делать
+   резервные копии важных данных.
+
+6. Программа не собирает и не передаёт персональные данные. Подключение к интернету
+   выполняется только по явному выбору пользователя в инсталляторе (загрузка
+   Яндекс Браузера).
+
+=== ENGLISH ===
+
+1. The computer program "ScanKet" (the Program), including its source code, user
+   interface, graphics, icons and documentation, is protected by copyright law and
+   international treaties. All exclusive rights belong to the author, Igor Ketov.
+
+2. The author grants you a free, non-exclusive, perpetual license to install and use
+   the Program on any number of computers for personal and commercial purposes.
+
+3. Without the author's written permission you may not:
+   - sell, rent or distribute the Program for a fee;
+   - modify, decompile or disassemble the Program or create derivative works, except
+     where applicable law expressly permits it;
+   - remove or alter the author's name and copyright notices;
+   - distribute modified copies or present the Program as your own work.
+
+4. You may distribute the unmodified installer or portable archive free of charge,
+   provided that this agreement and the author information are kept.
+
+5. The Program is provided "as is", without warranty of any kind. The author is not
+   liable for any damage resulting from its use, including the file deletion, cleanup
+   and defragmentation functions. Back up important data before disk maintenance.
+
+6. The Program does not collect or transmit personal data. It connects to the internet
+   only when the user explicitly chooses so in the installer (Yandex Browser download).

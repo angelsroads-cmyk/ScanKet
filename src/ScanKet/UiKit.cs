@@ -1,0 +1,151 @@
+// ScanKet - © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace ScanKet
+{
+    /// <summary>Per-row data of a neon table: optional check box, colour and payload.</summary>
+    public class RowTag
+    {
+        public bool HasCheck, Check = true, Bold;
+        public Color? Color;
+        public object Data;
+    }
+
+    /// <summary>Owner-drawn ListView in the ScanKet style; rows may carry a check box in the first column.</summary>
+    public static class NeonList
+    {
+        public static ListView Create()
+        {
+            var list = new ListView
+            {
+                View = View.Details, FullRowSelect = true, HideSelection = false, BorderStyle = BorderStyle.None,
+                BackColor = Theme.Panel, ForeColor = Theme.Text, OwnerDraw = true, Font = Theme.Font(9f),
+                HeaderStyle = ColumnHeaderStyle.Nonclickable
+            };
+            list.DrawColumnHeader += delegate(object s, DrawListViewColumnHeaderEventArgs e)
+            {
+                using (var b = new SolidBrush(Theme.PanelHi)) e.Graphics.FillRectangle(b, e.Bounds);
+                using (var pen = new Pen(Theme.Pink)) e.Graphics.DrawLine(pen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
+                Theme.Text1(e.Graphics, e.Header.Text, Theme.Font(8.5f, true), Theme.Cyan, new RectangleF(e.Bounds.X + 6, e.Bounds.Y, e.Bounds.Width - 8, e.Bounds.Height),
+                    e.Header.TextAlign == HorizontalAlignment.Right ? StringAlignment.Far : StringAlignment.Near);
+            };
+            list.DrawItem += delegate { };
+            list.DrawSubItem += delegate(object s, DrawListViewSubItemEventArgs e) { DrawCell(list, e); };
+            list.MouseDown += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                var hit = list.HitTest(e.Location);
+                if (hit.Item == null) return;
+                var t = hit.Item.Tag as RowTag;
+                if (t != null && t.HasCheck && e.X < hit.Item.Bounds.X + Theme.S(28))
+                {
+                    t.Check = !t.Check;
+                    list.Invalidate(hit.Item.Bounds);
+                    if (CheckChanged != null) CheckChanged(list);
+                }
+            };
+            list.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.KeyCode != Keys.Space) return;
+                foreach (ListViewItem it in list.SelectedItems)
+                {
+                    var t = it.Tag as RowTag;
+                    if (t != null && t.HasCheck) t.Check = !t.Check;
+                }
+                list.Invalidate();
+                if (CheckChanged != null) CheckChanged(list);
+                e.Handled = true;
+            };
+            return list;
+        }
+
+        public static event Action<ListView> CheckChanged;
+
+        static void DrawCell(ListView list, DrawListViewSubItemEventArgs e)
+        {
+            var g = e.Graphics;
+            var t = e.Item.Tag as RowTag;
+            Color bg = e.Item.Selected ? Theme.Sel : (e.ItemIndex % 2 == 0 ? Theme.Panel : Theme.PanelHi);
+            using (var b = new SolidBrush(bg)) g.FillRectangle(b, e.Bounds);
+            float x = e.Bounds.X + Theme.Sf(6);
+            if (e.ColumnIndex == 0 && t != null && t.HasCheck)
+            {
+                Theme.Smooth(g);
+                float box = Math.Min(Theme.Sf(15), e.Bounds.Height - 4);
+                var br = new RectangleF(x, e.Bounds.Y + (e.Bounds.Height - box) / 2, box, box);
+                using (var p = Theme.Round(br, Theme.Sf(3)))
+                {
+                    using (var b = new SolidBrush(t.Check ? Theme.A(Theme.Pink, 80) : Theme.PanelHi)) g.FillPath(b, p);
+                    using (var pen = new Pen(Theme.A(Theme.Pink, 200), 1.2f)) g.DrawPath(pen, p);
+                }
+                if (t.Check) Icons.Draw(g, IconKind.Check, br, Theme.Hi);
+                x += box + Theme.Sf(8);
+            }
+            Color fg = t != null && t.Color.HasValue ? t.Color.Value : (e.ColumnIndex == 0 ? Theme.Cyan : Theme.Text);
+            var al = list.Columns[e.ColumnIndex].TextAlign == HorizontalAlignment.Right ? StringAlignment.Far : StringAlignment.Near;
+            Theme.Text1(g, e.SubItem.Text, Theme.Font(9f, t != null && t.Bold), fg, new RectangleF(x, e.Bounds.Y, e.Bounds.Right - x - Theme.Sf(6), e.Bounds.Height), al);
+        }
+
+        /// <summary>Column 'fill' takes whatever width is left so the table always fills its frame.</summary>
+        public static void Fit(ListView list, int fill)
+        {
+            int n = list.Columns.Count;
+            if (n == 0 || fill < 0 || fill >= n) return;
+            int used = 0;
+            for (int i = 0; i < n; i++) if (i != fill) used += list.Columns[i].Width;
+            // reserve room for the scroll bar only when the rows do not fit
+            bool scroll = false;
+            try
+            {
+                // GetItemRect needs a created window handle (a list that was never shown has none yet)
+                if (list.IsHandleCreated && list.Items.Count > 0)
+                    scroll = (long)list.GetItemRect(0).Height * (list.Items.Count + 1) > list.ClientSize.Height;
+                else scroll = list.Items.Count * (long)Theme.S(20) > list.ClientSize.Height;
+            }
+            catch { scroll = true; }
+            int sb = scroll ? SystemInformation.VerticalScrollBarWidth + 2 : 2;
+            list.Columns[fill].Width = Math.Max(Theme.S(120), list.ClientSize.Width - used - sb);
+        }
+    }
+
+    /// <summary>Runs a Windows console tool hidden and returns its exit code and output.</summary>
+    public static class Shell
+    {
+        public static int Run(string exe, string args, int timeoutMs, out string output)
+        {
+            output = "";
+            try
+            {
+                var psi = new ProcessStartInfo(exe, args)
+                {
+                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                using (var p = Process.Start(psi))
+                {
+                    string o = p.StandardOutput.ReadToEnd();
+                    string err = p.StandardError.ReadToEnd();
+                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } output = "timeout"; return -1; }
+                    output = (o + "\n" + err).Trim();
+                    return p.ExitCode;
+                }
+            }
+            catch (Exception ex) { output = ex.Message; return -1; }
+        }
+
+        public static string Sys(string exe)
+        {
+            // a 32-bit process on 64-bit Windows must use Sysnative to reach the real tools
+            string sys = Environment.SystemDirectory;
+            if (Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess)
+            {
+                string native = System.IO.Path.Combine(Environment.GetEnvironmentVariable("WINDIR") ?? "C:\\Windows", "Sysnative");
+                if (System.IO.Directory.Exists(native)) sys = native;
+            }
+            return System.IO.Path.Combine(sys, exe);
+        }
+    }
+}

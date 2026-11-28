@@ -34,7 +34,9 @@ namespace ScanKet
     {
         public const string Version = "1.0.0";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ScanKet";
+#if !CLEAN
         public const string YandexUrl = "https://redirect.appmetrica.yandex.com/serve/1183049761788276612?partner_id=831050&appmetrica_js_redirect=0&clid=15619760&banerid=1315619755&full=0";
+#endif
 
         public static string DefaultDir(bool portable)
         {
@@ -42,8 +44,13 @@ namespace ScanKet
             return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"), "ScanKet");
         }
 
+#if CLEAN
+        /// <summary>Clean build (ScanKet_Setup_x_Clean.exe): no third-party offers at all, the code is not even compiled in.</summary>
+        public static bool OfferAvailable { get { return false; } }
+#else
         /// <summary>The Yandex Browser offer is shown only where the browser is supported (Windows 10/11).</summary>
         public static bool OfferAvailable { get { return Environment.OSVersion.Version.Major >= 10; } }
+#endif
 
         static string AppSettingsPath
         {
@@ -200,6 +207,9 @@ namespace ScanKet
         }
 
         // ======================= Yandex Browser =======================
+#if CLEAN
+        public static bool InstallYandex(Action<int, string> progress) { return false; }
+#else
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         class WINTRUST_FILE_INFO
         {
@@ -293,5 +303,6 @@ namespace ScanKet
                 return false;
             }
         }
+#endif
     }
 }

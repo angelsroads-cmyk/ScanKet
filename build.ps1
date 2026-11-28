@@ -34,6 +34,11 @@ $setupExe = "$dist\ScanKet_Setup_$ver.exe"
 Invoke-Csc ($common + @('/target:winexe', "/out:$setupExe", "/win32icon:$obj\ScanKet.ico", "/win32manifest:$root\src\setup.manifest",
     "/resource:$dist\ScanKet.exe,ScanKet.exe") + $setup)
 
+# Clean installer: the same, but with no third-party offers compiled in (for catalogs, winget, strict antivirus).
+$cleanExe = "$dist\ScanKet_Setup_${ver}_Clean.exe"
+Invoke-Csc ($common + @('/target:winexe', '/define:CLEAN', "/out:$cleanExe", "/win32icon:$obj\ScanKet.ico", "/win32manifest:$root\src\setup.manifest",
+    "/resource:$dist\ScanKet.exe,ScanKet.exe") + $setup)
+
 Write-Host '== Portable zip' -ForegroundColor Magenta
 $pdir = Join-Path $obj 'portable\ScanKet'
 Remove-Item -Recurse -Force (Join-Path $obj 'portable') -ErrorAction SilentlyContinue

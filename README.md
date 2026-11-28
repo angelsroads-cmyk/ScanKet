@@ -9,7 +9,15 @@ A sunburst chart shows where your space went. Next to it: drive health (S.M.A.R.
 
 ## Download
 
-➡ **[Latest release](../../releases/latest)**: installer (`ScanKet_Setup_1.0.0.exe`) or portable zip. Check the files against `SHA256SUMS.txt`.
+➡ **[Latest release](../../releases/latest)**
+
+| File | What it is |
+|---|---|
+| **`ScanKet_Portable_1.0.0.zip`** | **Recommended.** Unzip anywhere and run, nothing is installed. |
+| `ScanKet_Setup_1.0.0_Clean.exe` | Installer with Start menu and desktop shortcuts. No third-party offers. |
+| `ScanKet_Setup_1.0.0.exe` | The same installer, plus an optional Yandex Browser offer (Windows 10/11; untick it to skip). Some antivirus programs flag installers with such offers as adware. |
+
+Check the files against `SHA256SUMS.txt`.
 
 No admin rights needed to install or run. Settings stay next to the exe in portable mode.
 
@@ -40,7 +48,7 @@ No admin rights needed to install or run. Settings stay next to the exe in porta
 ## Privacy
 
 ScanKet collects nothing and sends nothing. There is no telemetry and no account.
-The program touches the internet only when you click a link. The installer can also download a third-party browser, but only if you leave its checkbox on: see the installer page.
+The program touches the internet only when you click a link. The regular installer can also download a third-party browser, but only if you leave its checkbox on. The portable zip and the Clean installer never do.
 
 ## Command line
 

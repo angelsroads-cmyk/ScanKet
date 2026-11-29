@@ -25,6 +25,7 @@ namespace ScanKet
         int hover = -1, scroll;
         public string Active;
         public event Action<string> DriveClicked;
+        public event Action<string> DriveDoubleClicked;
         public event Action<string, Point> DriveContext;
         public event Action HealthClicked;
         Rectangle healthBtn;
@@ -168,6 +169,13 @@ namespace ScanKet
             int i = IndexAt(e.Location);
             if (i >= 0 && e.Button == MouseButtons.Left && DriveClicked != null) DriveClicked(items[i].Path);
             if (i >= 0 && e.Button == MouseButtons.Right && DriveContext != null) DriveContext(items[i].Path, e.Location);
+        }
+
+        protected override void OnMouseDoubleClick(MouseEventArgs e)
+        {
+            base.OnMouseDoubleClick(e);
+            int i = IndexAt(e.Location);
+            if (i >= 0 && e.Button == MouseButtons.Left && items[i].Ready && DriveDoubleClicked != null) DriveDoubleClicked(items[i].Path);
         }
 
         protected override void Dispose(bool disposing) { if (disposing) tip.Dispose(); base.Dispose(disposing); }

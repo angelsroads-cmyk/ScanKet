@@ -16,8 +16,9 @@ namespace ScanKet
         readonly string startPath;
         readonly NeonButton bLang, bAdmin, bAbout, bFolder, bTheme;
         readonly NeonButton bBack, bFwd, bUp, bHome, bRefresh, bDelete, bDelInfo, bSum, bLess, bMore;
-        int delSepX = -1, toolSepX = -1, viewSepX = -1;
-        string lastSnapFile;   // snapshot saved after the last complete scan
+        string lastSnapFile;
+        string selectedPath;   // drive picked in the list, scanned only by the Scan button or a double click
+        NeonButton bScan;   // snapshot saved after the last complete scan
         readonly NeonButton bPc, bCleanMgr, bApps, bMgmt, bBin;
         readonly NeonButton bHealth, bPerf, bClean, bOptimize, bDupes, bOld, bDiff;
         /// <summary>Accent of every themed control, re-read after a day/night switch.</summary>
@@ -88,6 +89,8 @@ namespace ScanKet
             bDupes = Btn(IconKind.Twins, delegate { return Theme.Lime; });
             bOld = Btn(IconKind.Box, delegate { return Theme.Pink; });
             bFolder = Btn(IconKind.Folder, delegate { return Theme.Pink; });
+            bScan = Btn(IconKind.Play, delegate { return scanner != null ? Theme.Red : Theme.Lime; });
+            bScan.Primary = true;
             bFolder.Primary = true;
 
             drives = new DriveList();
@@ -141,7 +144,15 @@ namespace ScanKet
             bLess.Click += delegate { chart.SetDepth(chart.MaxDepth - 1); };
             bMore.Click += delegate { chart.SetDepth(chart.MaxDepth + 1); };
             bDiff.Click += delegate { ShowDiff(chart.Root != null ? chart.Root.FullPath : null); };
-            drives.DriveClicked += delegate(string p) { StartScan(p, null); };
+            drives.DriveClicked += delegate(string p) { SelectDrive(p); };
+            drives.DriveDoubleClicked += delegate(string p) { selectedPath = p; StartScan(p, null); };
+            bScan.Click += delegate
+            {
+                if (scanner != null) { scanner.Cancel = true; return; }
+                string t = ScanTarget();
+                if (t == null) { ChooseFolder(); return; }
+                if (treeRoot != null && selectedPath == null) Rescan(chart.Root); else StartScan(t, null);
+            };
             crumbs.NodeClicked += delegate(FsNode n) { Navigate(n, true); };
             chart.Drill += delegate(FsNode n) { Navigate(n, true); };
             chart.CenterClicked += delegate { GoUp(); };
@@ -200,6 +211,7 @@ namespace ScanKet
                 if (t != null) t.Accent = kv.Value();
             }
             foreach (Control c in Controls) { c.BackColor = Theme.Bg; c.ForeColor = Theme.Text; c.Invalidate(); }
+            ApplyGroupColors();
             bTheme.Icon = Theme.Light ? IconKind.Moon : IconKind.Sun;
             tips.SetToolTip(bTheme, Lang.T(Theme.Light ? "theme_dark" : "theme_light"));
             chart.ThemeChanged();
@@ -227,6 +239,7 @@ namespace ScanKet
         {
             Theme.ResetFonts();
             Font = Theme.Font(9f);
+            UpdateScanButton();
             tips.SetToolTip(bLang, Lang.T("language"));
             tips.SetToolTip(bAdmin, Lang.T("admin"));
             tips.SetToolTip(bAbout, Lang.T("about"));
@@ -275,6 +288,16 @@ namespace ScanKet
                 if (!b.Visible) continue;
                 b.SetBounds(bx, (headerH - bs) / 2, bs, bs); bx -= bs + gap;
             }
+            groups.Clear();
+            // quick Windows tools: a labelled box in the header, next to the settings buttons
+            int hb = Theme.S(36), gp = Theme.S(5);
+            var quick = new[] { bPc, bCleanMgr, bApps, bMgmt, bBin };
+            int qw = quick.Length * hb + (quick.Length - 1) * gap;
+            int labelW = W >= Theme.S(1100) ? Theme.S(78) : 0;
+            int qx = bx + bs - qw - gap * 3;
+            int qy = (headerH - hb) / 2;
+            foreach (var b in quick) { b.SetBounds(qx, qy, hb, hb); qx += hb + gap; }
+            AddGroup(quick, Theme.Orange, labelW > 0 ? "Windows" : null, labelW, gp);
             int top = headerH + pad, bottom = H - statusH - pad;
             int leftW = Theme.S(250);
             int rightW = W >= Theme.S(1180) ? Theme.S(300) : 0;
@@ -284,7 +307,7 @@ namespace ScanKet
             int x = cx;
             // toolbar: 6 navigation + 3 view buttons on the left, 5 quick Windows buttons on the right; shrink when narrow
             // toolbar: 5 navigation + 3 view buttons, then (apart) delete + (i), and 5 quick Windows buttons on the right
-            int tb = Math.Max(Theme.S(28), Math.Min(bs, (int)((cw - 25 * gap) / 15.6f)));
+            int tb = Math.Max(Theme.S(28), Math.Min(bs, (int)((cw - 24 * gap) / 10.6f)));
             int ty0 = top + (bs - tb) / 2;
             // disk tools above the drive list, same size as the toolbar buttons
             int lx = pad;
@@ -292,24 +315,28 @@ namespace ScanKet
             int tl = Math.Min(tb, (leftW - (tools.Length - 1) * gap) / tools.Length), tly = top + (bs - tl) / 2;
             foreach (var b in tools)
             { b.SetBounds(lx, tly, tl, tl); lx += tl + gap; }
-            toolSepX = (pad + leftW + cx) / 2;   // between the disk tools and the navigation buttons
+            AddGroup(tools, Theme.Lime, null, 0, Theme.S(4));
             int dTop = top + bs + gap;
             drives.SetBounds(pad, dTop, leftW, bottom - dTop - folderH - pad);
             bFolder.SetBounds(pad, bottom - folderH, leftW, folderH);
-            foreach (var b in new[] { bBack, bFwd, bUp, bHome, bRefresh })
-            { b.SetBounds(x, ty0, tb, tb); x += tb + gap; }
-            x += gap; viewSepX = x + gap / 2; x += gap * 2;
-            foreach (var b in new[] { bSum, bLess, bMore, bDiff })
-            { b.SetBounds(x, ty0, tb, tb); x += tb + gap; }
-            // the only destructive button stands apart, behind a divider, with its own (i)
-            x += gap * 2; delSepX = x; x += gap * 3;
+            // toolbar groups, each in its own box: navigation · view · (apart, red) delete
+            x += Theme.S(4);
+            var nav = new[] { bBack, bFwd, bUp, bHome, bRefresh };
+            foreach (var b in nav) { b.SetBounds(x, ty0, tb, tb); x += tb + gap; }
+            AddGroup(nav, Theme.Cyan, null, 0, Theme.S(4));
+            x += gap * 3;
+            var view = new[] { bSum, bLess, bMore, bDiff };
+            foreach (var b in view) { b.SetBounds(x, ty0, tb, tb); x += tb + gap; }
+            AddGroup(view, Theme.Purple, null, 0, Theme.S(4));
+            x += gap * 5;
             bDelete.SetBounds(x, ty0, tb, tb); x += tb + gap / 2;
             int iw = Math.Max(Theme.S(22), tb * 6 / 10);
             bDelInfo.SetBounds(x, ty0, iw, tb);
-            int qx = cx + cw - 5 * tb - 4 * gap;
-            foreach (var b in new[] { bPc, bCleanMgr, bApps, bMgmt, bBin })
-            { b.SetBounds(qx, ty0, tb, tb); qx += tb + gap; }
-            crumbs.SetBounds(cx, top + bs + gap, cw, Theme.S(34));
+            AddGroup(new[] { bDelete, bDelInfo }, Theme.Red, null, 0, Theme.S(4));
+            ApplyGroupColors();
+            int sbw = Math.Min(Theme.S(260), cw / 3);
+            crumbs.SetBounds(cx, top + bs + gap, cw - sbw - gap, Theme.S(34));
+            bScan.SetBounds(cx + cw - sbw, top + bs + gap, sbw, Theme.S(34));
             int tileH = Math.Max(Theme.S(96), Math.Min(Theme.S(150), (int)(H * 0.13f)));
             int ty = bottom - tileH;
             int tw = (cw - 3 * pad) / 4;
@@ -325,20 +352,55 @@ namespace ScanKet
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); PerformLayout(); }
 
+        /// <summary>A box behind a group of buttons, so the groups read at a glance instead of one row of neon.</summary>
+        class ButtonGroup { public Rectangle R; public Color Accent; public string Label; public NeonButton[] Buttons; }
+        readonly List<ButtonGroup> groups = new List<ButtonGroup>();
+
+        void AddGroup(NeonButton[] buttons, Color accent, string label, int labelW, int gp)
+        {
+            Rectangle r = Rectangle.Empty;
+            foreach (var b in buttons) r = r.IsEmpty ? b.Bounds : Rectangle.Union(r, b.Bounds);
+            r.Inflate(gp, gp);
+            if (labelW > 0) { r.X -= labelW; r.Width += labelW; }
+            groups.Add(new ButtonGroup { R = r, Accent = accent, Label = label, Buttons = buttons });
+        }
+
+        static Color GroupFill(Color accent) { return Theme.Mix(accent, Theme.Bg, Theme.Light ? 0.9f : 0.86f); }
+
+        /// <summary>The buttons clear their corners with BackColor: inside a box that must be the box colour.</summary>
+        void ApplyGroupColors()
+        {
+            foreach (var gr in groups)
+                foreach (var b in gr.Buttons)
+                {
+                    var c = GroupFill(gr.Accent);
+                    if (b.BackColor != c) { b.BackColor = c; b.Invalidate(); }
+                }
+        }
+
+        void DrawGroups(Graphics g)
+        {
+            foreach (var gr in groups)
+            {
+                using (var p = Theme.Round(new RectangleF(gr.R.X + 0.5f, gr.R.Y + 0.5f, gr.R.Width - 1, gr.R.Height - 1), Theme.Sf(9)))
+                {
+                    using (var b = new SolidBrush(GroupFill(gr.Accent))) g.FillPath(b, p);
+                    using (var pen = new Pen(Theme.A(gr.Accent, Theme.Light ? 120 : 95), Theme.Sf(1.2f))) g.DrawPath(pen, p);
+                }
+                if (gr.Label != null)
+                    Theme.Text1(g, gr.Label, Theme.Font(8.5f, true), gr.Accent,
+                        new RectangleF(gr.R.X + Theme.Sf(8), gr.R.Y, Theme.Sf(76), gr.R.Height));
+            }
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
             Theme.Smooth(g);
-            if (delSepX > 0)
-                using (var pen = new Pen(Theme.A(Theme.Red, 110), Theme.Sf(1.5f)))
-                    g.DrawLine(pen, delSepX, bDelete.Top + Theme.S(6), delSepX, bDelete.Bottom - Theme.S(6));
-            // plain group dividers (the red one above marks the destructive button only)
-            using (var pen = new Pen(Theme.A(Theme.Purple, 150), Theme.Sf(1.5f)))
-                foreach (int divX in new[] { toolSepX, viewSepX })
-                    if (divX > 0) g.DrawLine(pen, divX, bBack.Top + Theme.S(6), divX, bBack.Bottom - Theme.S(6));
             int headerH = Theme.S(64);
             var hr = new Rectangle(0, 0, ClientSize.Width, headerH);
             using (var b = new LinearGradientBrush(new Rectangle(0, 0, ClientSize.Width, headerH + 1), Theme.Bg2, Theme.Bg, LinearGradientMode.Vertical)) g.FillRectangle(b, hr);
+            DrawGroups(g);
             // synthwave sun (original drawing)
             float sr = Theme.Sf(19), sx = Theme.Sf(16), sy = (headerH - 2 * sr) / 2;
             var sun = new RectangleF(sx, sy, 2 * sr, 2 * sr);
@@ -381,13 +443,33 @@ namespace ScanKet
             }
             scanner = new Scanner();
             rescanTarget = replace;
+            chart.Notice = null;
+            chart.ScanTotal = 0; chart.ScanTotalFromLast = false; chart.ScanFilesTotal = 0;
+            try { var prevScans = Snapshots.List(path); if (prevScans.Count > 0) chart.ScanFilesTotal = prevScans[0].Files; } catch { }
+            try
+            {
+                if (replace != null && replace.Size > 0) { chart.ScanTotal = replace.Size; chart.ScanTotalFromLast = true; }
+                else if (Path.GetPathRoot(path) == path)
+                {
+                    var di = new DriveInfo(path);
+                    if (di.IsReady) chart.ScanTotal = di.TotalSize - di.TotalFreeSpace;
+                }
+                else
+                {
+                    var last = Snapshots.List(path);
+                    if (last.Count > 0) { chart.ScanTotal = last[0].Size; chart.ScanTotalFromLast = true; }
+                }
+            }
+            catch { }
             scanStart = DateTime.Now;
+            chart.ScanStart = scanStart;
             if (replace == null) drives.Active = Path.GetPathRoot(path) == path ? path : null;
             drives.Invalidate();
             chart.ScanFiles = 0; chart.ScanBytes = 0;
             chart.StartScanAnimation();
             bRefresh.Icon = IconKind.Stop; bRefresh.Invalidate();
             tips.SetToolTip(bRefresh, Lang.T("stop"));
+            UpdateScanButton();
             UpdateButtons();
             var sc = scanner;
             var t = new Thread(delegate()
@@ -424,6 +506,8 @@ namespace ScanKet
             chart.StopScanAnimation();
             bRefresh.Icon = IconKind.Refresh; bRefresh.Invalidate();
             tips.SetToolTip(bRefresh, Lang.T("refresh"));
+            selectedPath = null;
+            UpdateScanButton();
             double secs = (DateTime.Now - scanStart).TotalSeconds;
 
             if (pendingPath != null)
@@ -458,8 +542,10 @@ namespace ScanKet
             if (secs > 0.05) msg += "  ·  " + Lang.F("scan_rate", Theme.Count((long)(files / secs)));
             if (sc.Errors > 0) msg += "  ·  " + Lang.F("denied", sc.Errors);
             if (!sc.Cancel) msg += SaveSnapshot();
+            SetCoverageNotice(sc.Cancel);
             status.Set(msg, Lang.T("hint"));
             drives.Reload();
+            UpdateScanButton();
             if (!sc.Cancel) MeasureRead(r, msg);
         }
 
@@ -834,6 +920,81 @@ namespace ScanKet
             }
             catch { }
             return hint;
+        }
+
+        /// <summary>A stopped scan, or one that saw much less than the drive holds, draws misleading proportions: say so on the chart.</summary>
+        void SetCoverageNotice(bool cancelled)
+        {
+            chart.Notice = null;
+            if (treeRoot == null) return;
+            int pct = -1;
+            try
+            {
+                string root = treeRoot.FullPath;
+                if (Path.GetPathRoot(root) == root)
+                {
+                    var di = new DriveInfo(root);
+                    long used = di.TotalSize - di.TotalFreeSpace;
+                    if (used > 0) pct = (int)Math.Min(100, treeRoot.Size * 100 / used);
+                }
+            }
+            catch { }
+            if (cancelled)
+            {
+                chart.Notice = pct >= 0 ? Lang.F("cov_cancel", pct) : Lang.T("cov_cancel_nopct");
+                chart.NoticeColor = Theme.Orange;
+            }
+            else if (pct >= 0 && pct < 85)
+            {
+                chart.Notice = Lang.F(isAdmin ? "cov_low_admin" : "cov_low", pct);
+                chart.NoticeColor = Theme.Yellow;
+            }
+            chart.Invalidate();
+        }
+
+        void SelectDrive(string p)
+        {
+            if (scanner != null) return;
+            selectedPath = p;
+            drives.Active = p;
+            drives.Invalidate();
+            UpdateScanButton();
+            chart.EmptyHint = Lang.F("scan_press", Short(p)); chart.Invalidate();
+            status.Set(Lang.F("drive_picked", p.TrimEnd('\\')), Lang.T("hint"));
+        }
+
+        /// <summary>What the Scan button scans: the drive picked in the list, otherwise the folder on the chart.</summary>
+        string ScanTarget()
+        {
+            if (selectedPath != null) return selectedPath;
+            if (chart.Root != null) return chart.Root.FullPath;
+            return null;
+        }
+
+        void UpdateScanButton()
+        {
+            if (bScan == null) return;
+            if (scanner != null)
+            {
+                bScan.Text = Lang.T("scan_stop_btn"); bScan.Icon = IconKind.Stop; bScan.Accent = Theme.Red;
+                tips.SetToolTip(bScan, Lang.T("scan_stop_tip"));
+            }
+            else
+            {
+                string t = ScanTarget();
+                bScan.Text = t == null ? Lang.T("scan_btn_pick") : Lang.F(selectedPath == null && treeRoot != null ? "scan_btn_again" : "scan_btn", Short(t));
+                bScan.Icon = IconKind.Play; bScan.Accent = Theme.Lime;
+                tips.SetToolTip(bScan, Lang.T("scan_btn_tip"));
+            }
+            bScan.Invalidate();
+        }
+
+        static string Short(string p)
+        {
+            p = (p ?? "").TrimEnd('\\');
+            if (p.Length <= 2) return p;
+            string n = Path.GetFileName(p);
+            return string.IsNullOrEmpty(n) ? p : n;
         }
 
         void ShowDiff(string folder)

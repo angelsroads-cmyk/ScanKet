@@ -410,7 +410,7 @@ namespace ScanKet
     public enum IconKind
     {
         None, Back, Forward, Up, Home, Refresh, Stop, Trash, Sigma, Minus, Plus, Folder, Globe, Shield, Info,
-        Hdd, Usb, Cd, Net, Ram, Close, Check, Computer, Apps, Gear, Bin, Sun, Moon, Pulse, Broom, Defrag, Bolt, DiskClean, Speed, Heart, History, Twins, Box, Delta
+        Hdd, Usb, Cd, Net, Ram, Close, Check, Computer, Apps, Gear, Bin, Sun, Moon, Pulse, Broom, Defrag, Bolt, DiskClean, Speed, Heart, History, Twins, Box, Delta, Play
     }
 
     /// <summary>Simple vector icons drawn with neon strokes (no image files needed).</summary>
@@ -550,6 +550,8 @@ namespace ScanKet
                         path.AddPolygon(new[] { P(cx - 1.5f * u, cy - 7 * u), P(cx - 8 * u, cy + 6.5f * u), P(cx + 5 * u, cy + 6.5f * u) });
                         path.StartFigure(); path.AddLine(cx + 6.5f * u, cy + 1 * u, cx + 6.5f * u, cy - 7 * u);
                         path.StartFigure(); path.AddLines(new[] { P(cx + 4 * u, cy - 4.5f * u), P(cx + 6.5f * u, cy - 7 * u), P(cx + 9 * u, cy - 4.5f * u) }); break;
+                    case IconKind.Play:
+                        path.AddPolygon(new[] { P(cx - 4.5f * u, cy - 7 * u), P(cx + 6.5f * u, cy), P(cx - 4.5f * u, cy + 7 * u) }); break;
                     case IconKind.Box:
                         // archive box: lid, body, handle slot
                         path.AddRectangle(new RectangleF(cx - 8 * u, cy - 7 * u, 16 * u, 4.5f * u));

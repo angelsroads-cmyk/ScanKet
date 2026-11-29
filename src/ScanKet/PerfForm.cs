@@ -14,7 +14,7 @@ namespace ScanKet
     /// the same test patterns that are customary in disk benchmarks (SEQ1M Q8T1, RND4K Q32T1 …).</summary>
     public class PerfForm : Form
     {
-        class DriveEntry { public string Root, Label = "", Fs = "", Model = ""; public VolumeKind Kind; public long Size, Free; }
+        class DriveEntry { public string Root, Label = "", Fs = "", Model = ""; public VolumeKind Kind; public long Size, Free; public LinkInfo Link; }
 
         static readonly int[] Counts = { 1, 3, 5, 9 };
         static readonly int[] SizesMiB = { 16, 64, 256, 512, 1024, 2048, 4096, 8192 };
@@ -186,6 +186,8 @@ namespace ScanKet
                         if (d.Kind == VolumeKind.Floppy || d.Kind == VolumeKind.Optical || !di.IsReady) continue;
                         d.Model = model ?? "";
                         d.Label = di.VolumeLabel ?? ""; d.Fs = di.DriveFormat ?? ""; d.Size = di.TotalSize; d.Free = di.AvailableFreeSpace;
+                        if (d.Kind == VolumeKind.Hdd || d.Kind == VolumeKind.Ssd || d.Kind == VolumeKind.Removable || d.Kind == VolumeKind.Unknown)
+                            try { d.Link = DiskLink.Read(di.Name); } catch { }
                         list.Add(d);
                     }
                     catch { }
@@ -317,6 +319,7 @@ namespace ScanKet
             if (d != null)
                 sb.Append(d.Root.TrimEnd('\\')).Append("  ").Append(OptimizeForm.KindText(d.Kind)).Append("  ").Append(d.Model).Append("  ").Append(d.Fs)
                   .Append("  ").Append(Theme.Size(d.Size)).Append("\r\n");
+            if (d != null) { Color c0; string l = LinkLine(d, out c0), l2; CompareLine(d, out l2, out c0); sb.Append(l).Append("\r\n"); if (l2.Length > 0) sb.Append(l2).Append("\r\n"); }
             sb.Append(SizeText(SizesMiB[sizeIdx])).Append(" × ").Append(Counts[countIdx]).Append(", ").Append(Times[timeIdx]).Append(" s, ")
               .Append(ProfileName(profile)).Append(", ").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm")).Append("\r\n");
             for (int col = 0; col < 2; col++)
@@ -376,7 +379,7 @@ namespace ScanKet
         int GridTop { get { return ChipsTop + Theme.S(36) + Theme.S(14); } }
         int LeftW { get { return Theme.S(178); } }
         int HeadH { get { return Theme.S(40); } }
-        int FootH { get { return Theme.S(128); } }
+        int FootH { get { return Theme.S(180); } }
         int RowH { get { return Math.Max(Theme.S(56), Math.Min(Theme.S(104), (ClientSize.Height - GridTop - HeadH - FootH - Theme.S(8)) / Math.Max(1, tests.Length) - Theme.S(8))); } }
 
         protected override void OnLayout(LayoutEventArgs e)
@@ -507,6 +510,14 @@ namespace ScanKet
             string line = d == null ? "" : d.Root.TrimEnd('\\') + "  ·  " + OptimizeForm.KindText(d.Kind) + (d.Model.Length > 0 ? "  ·  " + d.Model : "") +
                 (d.Fs.Length > 0 ? "  ·  " + d.Fs : "") + "  ·  " + Lang.F("p_free", Theme.Size(d.Free), Theme.Size(d.Size));
             Theme.Text1(g, line, Theme.Font(9f, true), Theme.Text, new RectangleF(pad, top, W - 2 * pad, Theme.Sf(22)));
+            // connection + comparison with the link limit and with the typical speed of this class of drive
+            Color lc;
+            string l1 = LinkLine(d, out lc), l2;
+            Color c2;
+            CompareLine(d, out l2, out c2);
+            Theme.Text1(g, l1, Theme.Font(9f, true), lc, new RectangleF(pad, top + Theme.Sf(26), W - 2 * pad, Theme.Sf(22)));
+            Theme.Text1(g, l2, Theme.Font(9f, c2 != Theme.TextDim), c2, new RectangleF(pad, top + Theme.Sf(50), W - 2 * pad, Theme.Sf(22)));
+            top += Theme.Sf(52);
             // state + progress
             var sr = new RectangleF(pad, top + Theme.Sf(26), W - 2 * pad, Theme.Sf(22));
             string st = state.Length > 0 ? state : Lang.T("p_idle");
@@ -519,8 +530,49 @@ namespace ScanKet
                 using (var p = Theme.Round(fr, Theme.Sf(4))) using (var b = new LinearGradientBrush(pr, Theme.Yellow, Theme.Orange, 0f)) g.FillPath(b, p);
             }
             // explanation
-            var hr = new RectangleF(pad, top + Theme.Sf(52), W - 2 * pad - Theme.Sf(246), FootH - Theme.Sf(56));
+            var hr = new RectangleF(pad, top + Theme.Sf(52), W - 2 * pad - Theme.Sf(246), FootH - Theme.Sf(108));
             Theme.TextWrap(g, Lang.F("p_hint", SizeText(SizesMiB[sizeIdx])), Theme.Font(8.5f), Theme.TextDim, hr);
+        }
+
+        static string MBps(double v) { return v.ToString(v >= 100 ? "0" : "0.0") + " MB/s"; }
+
+        string LinkLine(DriveEntry d, out Color c)
+        {
+            c = Theme.TextDim;
+            var li = d != null ? d.Link : null;
+            if (li == null || li.Kind == "") return Lang.T("p_link_unknown");
+            if (li.Kind == "USB") return Lang.T("p_link_usb");
+            if (li.Current == "") return li.NeedAdmin ? Lang.T("p_link_admin") : Lang.T("p_link_unknown");
+            c = Theme.Cyan;
+            string s = Lang.F("p_link", li.Current) + "  ·  " + Lang.F("p_link_limit", MBps(li.CurrentMBps));
+            if (li.Slower) { c = Theme.Orange; s += "  ·  " + Lang.F(li.Kind == "PCIe" ? "p_link_slower_pcie" : "p_link_slower", li.Best); }
+            else if (li.Best != "") s += "  ·  " + Lang.T("p_link_full");
+            return s;
+        }
+
+        void CompareLine(DriveEntry d, out string text, out Color c)
+        {
+            c = Theme.TextDim;
+            var li = d != null ? d.Link : null;
+            double best = 0;
+            for (int i = 0; i < tests.Length; i++) if (results[i, 0] != null) best = Math.Max(best, results[i, 0].MBps);
+            var parts = new List<string>();
+            if (li != null && li.Typical != "") parts.Add(Lang.F("p_typical", li.Typical, li.TypicalLow.ToString("0"), li.TypicalHigh.ToString("0")));
+            if (best <= 0)
+            {
+                text = parts.Count > 0 ? string.Join("  ·  ", parts.ToArray()) + "  ·  " + Lang.T("p_compare_after") : "";
+                return;
+            }
+            c = Theme.Text;
+            var res = new List<string> { Lang.F("p_best_read", MBps(best)) };
+            if (li != null && li.CurrentMBps > 0) res.Add(Lang.F("p_of_link", Math.Min(100, (int)Math.Round(best * 100 / li.CurrentMBps))));
+            if (li != null && li.TypicalLow > 0)
+            {
+                if (best < li.TypicalLow * 0.7) { res.Add(Lang.F("p_below_typical", li.Typical)); c = Theme.Orange; }
+                else res.Add(Lang.F("p_typical_ok", li.Typical));
+                res.Add(Lang.F("p_typical_range", li.TypicalLow.ToString("0"), li.TypicalHigh.ToString("0")));
+            }
+            text = string.Join("  ·  ", res.ToArray());
         }
 
         void DrawTabs(Graphics g)

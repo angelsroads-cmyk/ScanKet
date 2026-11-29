@@ -44,6 +44,17 @@ namespace ScanKet
         public bool Scanning;
         public long ScanFiles, ScanBytes;
         public string ScanPath = "";
+        /// <summary>Expected bytes of the running scan (used space of the drive, or the size found last time); 0 = unknown.</summary>
+        public long ScanTotal;
+        public bool ScanTotalFromLast;
+        /// <summary>Files found by the previous scan of the same path: the time estimate is based on files, not bytes (bytes come unevenly). 0 = no estimate.</summary>
+        public long ScanFilesTotal;      // the expectation comes from the previous scan, not from the drive
+        public DateTime ScanStart = DateTime.Now;
+        /// <summary>Warning shown over the chart, e.g. "the scan was stopped: the proportions are not exact". null = none.</summary>
+        public string Notice;
+        /// <summary>Text of the empty chart instead of "choose a drive" (e.g. after a drive was picked).</summary>
+        public string EmptyHint;
+        public Color NoticeColor = Color.Orange;
         float radar;
 
         public event Action<FsNode> HoverChanged;
@@ -366,7 +377,30 @@ namespace ScanKet
             }
             DrawCenter(g);
             if (Height > Theme.Sf(240)) DrawLegend(g);
+            DrawNotice(g);
             if (hover != null && anim >= 1f) DrawTip(g, hover.Node);
+        }
+
+        void DrawNotice(Graphics g)
+        {
+            if (string.IsNullOrEmpty(Notice)) return;
+            float w = Math.Min(Width - Theme.Sf(16), Theme.Sf(560));
+            var f = Theme.Font(8.5f, true);
+            float h = Math.Min(Theme.Sf(80), g.MeasureString(Notice, f, (int)(w - Theme.Sf(44))).Height + Theme.Sf(14));
+            var r = new RectangleF(Theme.Sf(8), Theme.Sf(6), w, h);
+            using (var p = Theme.Round(r, Theme.Sf(8)))
+            {
+                using (var b = new SolidBrush(Theme.A(Theme.Bg, 225))) g.FillPath(b, p);
+                Theme.Glow(g, p, NoticeColor, 1.2f, 60);
+            }
+            Theme.Text1(g, "⚠", Theme.Font(12f, true), NoticeColor, new RectangleF(r.X + Theme.Sf(8), r.Y, Theme.Sf(26), r.Height));
+            Theme.TextWrap(g, Notice, f, NoticeColor, new RectangleF(r.X + Theme.Sf(34), r.Y + Theme.Sf(7), r.Width - Theme.Sf(44), r.Height - Theme.Sf(10)));
+        }
+
+        /// <summary>Share of the expected bytes already scanned (0..0.99 while scanning), or -1 when unknown.</summary>
+        public float ScanProgress
+        {
+            get { return ScanTotal > 0 ? Math.Min(0.99f, (float)ScanBytes / ScanTotal) : -1f; }
         }
 
         void DrawBackgroundIfNeeded(Graphics g)
@@ -467,6 +501,46 @@ namespace ScanKet
             float fh = dh * 0.5f, fw = SevenSeg.Measure(files, fh);
             SevenSeg.Draw(g, files, center.X - fw / 2, center.Y + dh * 0.2f + Theme.Sf(24), fh, Theme.Pink);
             Theme.Text1(g, Lang.T("scanning"), Theme.Font(9f, true), Theme.TextDim, new RectangleF(center.X - r, center.Y - dh * 0.9f - Theme.Sf(26), 2 * r, Theme.Sf(20)), StringAlignment.Center);
+
+            // progress ring around the center disc + the share in words under it
+            float pr = ScanProgress;
+            float rr = r + Theme.Sf(12), thick = Theme.Sf(9);
+            var ring = new RectangleF(center.X - rr, center.Y - rr, 2 * rr, 2 * rr);
+            using (var pen = new Pen(Theme.A(Theme.Purple, 70), thick)) g.DrawEllipse(pen, ring);
+            if (pr >= 0)
+            {
+                using (var pen = new Pen(Theme.Lime, thick) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    if (pr > 0.003f) g.DrawArc(pen, ring, -90, 360 * pr);
+                using (var pen = new Pen(Theme.A(Theme.Lime, 60), thick + Theme.Sf(6)))
+                    if (pr > 0.003f) g.DrawArc(pen, ring, -90, 360 * pr);
+            }
+            else
+            {
+                // unknown total: a running arc, so it is still clear that work goes on
+                using (var pen = new Pen(Theme.Lime, thick) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    g.DrawArc(pen, ring, radar * 2 - 90, 50);
+            }
+            string l1, l2 = null;
+            if (pr >= 0)
+            {
+                l1 = Lang.F(ScanTotalFromLast ? "scan_pct_last" : "scan_pct", ((int)(pr * 100)).ToString());
+                double el = (DateTime.Now - ScanStart).TotalSeconds;
+                float pf = ScanFilesTotal > 0 ? Math.Min(0.99f, (float)ScanFiles / ScanFilesTotal) : -1f;
+                if (pf > 0.04f && el > 4)
+                {
+                    double left = el * (1 - pf) / pf;
+                    l2 = Lang.F("scan_left", left >= 90 ? Lang.F("scan_min", Math.Ceiling(left / 60)) : Lang.F("scan_sec", Math.Max(5, Math.Round(left / 5) * 5)));
+                }
+            }
+            else l1 = Lang.T("scan_pct_unknown");
+            l2 = (l2 != null ? l2 + "  ·  " : "") + Lang.T("scan_stop_hint");
+            float ty = center.Y + rr + thick + Theme.Sf(10);
+            var f1 = Theme.Font(11f, true); var f2 = Theme.Font(8.5f);
+            float tw = Math.Min(Width - Theme.Sf(16), Math.Max(g.MeasureString(l1, f1).Width, g.MeasureString(l2, f2).Width) + Theme.Sf(28));
+            using (var p = Theme.Round(new RectangleF(center.X - tw / 2, ty, tw, Theme.Sf(46)), Theme.Sf(10)))
+            using (var b = new SolidBrush(Theme.A(Theme.Bg, 215))) g.FillPath(b, p);
+            Theme.Text1(g, l1, f1, Theme.Lime, new RectangleF(center.X - tw / 2, ty + Theme.Sf(3), tw, Theme.Sf(22)), StringAlignment.Center);
+            Theme.Text1(g, l2, f2, Theme.TextDim, new RectangleF(center.X - tw / 2, ty + Theme.Sf(24), tw, Theme.Sf(18)), StringAlignment.Center);
         }
 
         void DrawEmpty(Graphics g)
@@ -475,7 +549,7 @@ namespace ScanKet
             // the text may be wider than the small center disc: use the width of the whole chart (or of the control)
             float w = Math.Min(Width - Theme.Sf(16), Math.Max(r * 3.2f, rOuter * 1.7f));
             float x = center.X - w / 2, y = center.Y + Theme.Sf(2);
-            string t1 = Lang.T("start_hint"), t2 = Lang.T("drop_hint");
+            string t1 = EmptyHint ?? Lang.T("start_hint"), t2 = Lang.T("drop_hint");
             // soft backdrop under the text (drawn first, so the center ring stays on top) – grid lines do not cross the letters
             var f1 = Theme.Font(10f, true); var f2 = Theme.Font(8.5f);
             float bw = Math.Min(w, Math.Max(g.MeasureString(t1, f1).Width, g.MeasureString(t2, f2).Width) + Theme.Sf(24));

@@ -168,7 +168,7 @@ namespace ScanKet
 
         public static string Signed(long v)
         {
-            if (v == 0) return "0";
+            if (v == 0) return "±0";
             return (v > 0 ? "+" : "−") + Theme.Size(Math.Abs(v));
         }
 

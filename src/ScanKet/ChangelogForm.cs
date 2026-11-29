@@ -99,6 +99,53 @@ namespace ScanKet
         {
             new Entry
             {
+                Version = "1.3.2", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "Scan progress: a ring around the center shows how much of the used drive space is already scanned, with an estimate of the time left (useful on slow HDDs). For a folder the size from the previous scan is used.",
+                            "Прогресс сканирования: кольцо вокруг центра показывает, сколько занятого места на диске уже просканировано, и примерное оставшееся время (полезно на медленных HDD). Для папки используется размер с прошлого сканирования.",
+                            "扫描进度：中心周围的圆环显示已扫描的已用空间比例以及预计剩余时间（在较慢的 HDD 上很有用）。对于文件夹，使用上次扫描的大小。",
+                            "Progreso del análisis: un anillo alrededor del centro muestra qué parte del espacio usado ya se analizó y el tiempo restante estimado (útil en HDD lentos). Para una carpeta se usa el tamaño del análisis anterior.",
+                            "Avanzamento della scansione: un anello intorno al centro mostra quanta parte dello spazio occupato è già stata analizzata e il tempo rimanente stimato (utile sugli HDD lenti). Per una cartella si usa la dimensione dell'ultima scansione.",
+                            "Progression de l'analyse : un anneau autour du centre indique la part de l'espace utilisé déjà analysée et le temps restant estimé (utile sur les HDD lents). Pour un dossier, la taille de la dernière analyse est utilisée.",
+                            "Scan-Fortschritt: Ein Ring um die Mitte zeigt, wie viel des belegten Platzes schon gescannt ist, mit geschätzter Restzeit (nützlich bei langsamen HDDs). Für Ordner wird die Größe vom letzten Scan verwendet.",
+                            "검사 진행률: 가운데를 둘러싼 고리가 사용 공간 중 이미 검사한 비율과 예상 남은 시간을 보여 줍니다(느린 HDD에서 유용). 폴더는 지난 검사 크기를 기준으로 합니다." },
+                    new[] { "A stopped scan, or one that sees much less than the drive holds, is now marked right on the chart, so incomplete proportions do not mislead.",
+                            "Остановленное сканирование или скан, который увидел заметно меньше, чем занято на диске, теперь помечается прямо на диаграмме, чтобы неполные пропорции не вводили в заблуждение.",
+                            "已停止的扫描，或看到的内容明显少于磁盘已用空间的扫描，现在会直接在图表上标注，避免不完整的比例造成误解。",
+                            "Un análisis detenido, o uno que ve mucho menos de lo que ocupa la unidad, ahora se marca en el gráfico para que las proporciones incompletas no confundan.",
+                            "Una scansione fermata, o che vede molto meno di quanto occupa l'unità, ora è segnalata direttamente nel grafico, così le proporzioni incomplete non ingannano.",
+                            "Une analyse arrêtée, ou qui voit nettement moins que l'espace occupé, est désormais signalée sur le graphique pour que des proportions incomplètes ne trompent pas.",
+                            "Ein angehaltener Scan oder einer, der deutlich weniger sieht als belegt ist, wird jetzt direkt im Diagramm markiert, damit unvollständige Anteile nicht täuschen.",
+                            "중지된 검사나 드라이브 사용량보다 훨씬 적게 본 검사는 이제 차트에 바로 표시되어 불완전한 비율로 오해하지 않습니다." },
+                    new[] { "Scanning starts with a separate \"Scan\" button next to the chart, which turns into a red \"Stop (Esc)\" while scanning. A click on a drive only picks it (no unwanted activity on network drives); a double click scans at once.",
+                            "Сканирование запускается отдельной кнопкой «Сканировать» рядом с диаграммой; во время скана она становится красной «Стоп (Esc)». Клик по диску теперь только выбирает его (никакой лишней активности на сетевых дисках), двойной клик – сразу сканирует.",
+                            "扫描通过图表旁单独的“扫描”按钮启动，扫描时会变为红色的“停止 (Esc)”。单击磁盘现在只会选中它（网络磁盘不会被意外访问），双击则立即扫描。",
+                            "El análisis se inicia con un botón «Analizar» junto al gráfico, que se vuelve rojo «Detener (Esc)» durante el análisis. Un clic en una unidad solo la elige (sin actividad no deseada en unidades de red); doble clic la analiza al momento.",
+                            "La scansione si avvia con un pulsante «Scansiona» accanto al grafico, che diventa rosso «Stop (Esc)» durante la scansione. Un clic su un'unità la sceglie soltanto (nessuna attività indesiderata sulle unità di rete); il doppio clic la scansiona subito.",
+                            "L'analyse démarre avec un bouton « Analyser » à côté du graphique, qui devient un bouton rouge « Arrêter (Échap) » pendant l'analyse. Un clic sur un disque le sélectionne seulement (aucune activité imprévue sur les lecteurs réseau) ; un double-clic l'analyse aussitôt.",
+                            "Der Scan startet mit einer eigenen Schaltfläche „Scannen“ neben dem Diagramm, die während des Scans zu einem roten „Stopp (Esc)“ wird. Ein Klick auf ein Laufwerk wählt es nur aus (keine ungewollte Aktivität auf Netzlaufwerken); ein Doppelklick scannt sofort.",
+                            "검사는 차트 옆의 별도 \"검사\" 버튼으로 시작하며, 검사 중에는 빨간 \"중지 (Esc)\"로 바뀝니다. 드라이브를 클릭하면 선택만 되고(네트워크 드라이브에서 원치 않는 작업 없음), 두 번 클릭하면 바로 검사합니다." },
+                    new[] { "Clearer toolbar: button groups sit in their own colored frames (drive tools, navigation, view, delete), and the Windows shortcuts moved to the header in a \"Windows\" frame.",
+                            "Панель стала понятнее: группы кнопок – в своих цветных рамках (инструменты дисков, навигация, вид, удаление), а быстрые кнопки Windows переехали в шапку, в рамку «Windows».",
+                            "工具栏更清晰：按钮组各自位于彩色框中（磁盘工具、导航、视图、删除），Windows 快捷按钮移到了顶部的“Windows”框中。",
+                            "Barra más clara: los grupos de botones tienen su propio marco de color (herramientas de disco, navegación, vista, eliminar) y los accesos de Windows pasaron a la cabecera, en un marco «Windows».",
+                            "Barra più chiara: i gruppi di pulsanti hanno una propria cornice colorata (strumenti disco, navigazione, vista, elimina) e le scorciatoie di Windows sono passate nell'intestazione, in una cornice «Windows».",
+                            "Barre plus lisible : chaque groupe de boutons a son cadre coloré (outils disque, navigation, vue, suppression) et les raccourcis Windows sont passés dans l'en-tête, dans un cadre « Windows ».",
+                            "Übersichtlichere Leiste: Schaltflächengruppen haben eigene farbige Rahmen (Laufwerkswerkzeuge, Navigation, Ansicht, Löschen), die Windows-Verknüpfungen sind in die Kopfzeile in einen Rahmen „Windows“ gewandert.",
+                            "더 깔끔한 도구 모음: 버튼 그룹마다 색깔 테두리(디스크 도구, 탐색, 보기, 삭제)가 생겼고 Windows 바로 가기는 머리글의 \"Windows\" 테두리로 옮겨졌습니다." },
+                    new[] { "Drive performance shows how the drive is connected: SATA I/II/III or PCIe generation and lanes for NVMe, with the limit of that link and a warning when the link runs slower than the drive supports (cable, port, slot, BIOS). The best read is compared with the link limit and with the typical speed of this class of drive (HDD by spindle speed, SATA SSD, NVMe by PCIe generation) – built in, nothing is sent to the internet.",
+                            "В «Производительности дисков» видно, как подключён диск: SATA I/II/III или поколение и число линий PCIe для NVMe, предел этого подключения и предупреждение, если оно работает медленнее, чем умеет диск (кабель, порт, слот, BIOS). Лучшее чтение сравнивается с пределом подключения и с типичной скоростью для такого класса дисков (HDD по оборотам, SATA SSD, NVMe по поколению PCIe) – данные встроены, в интернет ничего не отправляется.",
+                            "“磁盘性能”会显示磁盘的连接方式：SATA I/II/III，或 NVMe 的 PCIe 代数和通道数，以及该连接的上限；若连接速度低于磁盘支持的速度（数据线、端口、插槽、BIOS）会给出警告。最佳读取速度会与连接上限以及同类磁盘的典型速度（HDD 按转速、SATA SSD、NVMe 按 PCIe 代数）比较 – 数据内置，不会向互联网发送任何内容。",
+                            "«Rendimiento de unidades» muestra cómo está conectada la unidad: SATA I/II/III o generación y carriles PCIe para NVMe, el límite de esa conexión y un aviso si va más lenta de lo que admite la unidad (cable, puerto, ranura, BIOS). La mejor lectura se compara con el límite de la conexión y con la velocidad típica de esa clase de unidad (HDD por rpm, SATA SSD, NVMe por generación PCIe); datos integrados, no se envía nada a internet.",
+                            "«Prestazioni unità» mostra come è collegata l'unità: SATA I/II/III o generazione e linee PCIe per NVMe, il limite di quel collegamento e un avviso se va più lento di quanto supporta l'unità (cavo, porta, slot, BIOS). La lettura migliore viene confrontata con il limite del collegamento e con la velocità tipica di quella classe di unità (HDD per giri, SSD SATA, NVMe per generazione PCIe); dati integrati, nulla viene inviato in internet.",
+                            "« Performances des disques » indique comment le disque est connecté : SATA I/II/III ou génération et lignes PCIe pour le NVMe, la limite de ce lien et un avertissement s'il est plus lent que ce que le disque prend en charge (câble, port, slot, BIOS). La meilleure lecture est comparée à la limite du lien et à la vitesse typique de cette classe de disque (HDD selon la vitesse de rotation, SSD SATA, NVMe selon la génération PCIe) – données intégrées, rien n'est envoyé sur Internet.",
+                            "„Laufwerksleistung“ zeigt, wie das Laufwerk angeschlossen ist: SATA I/II/III bzw. PCIe-Generation und Lanes bei NVMe, die Grenze dieser Verbindung und eine Warnung, wenn sie langsamer läuft, als das Laufwerk kann (Kabel, Anschluss, Steckplatz, BIOS). Die beste Lesung wird mit der Verbindungsgrenze und mit der typischen Geschwindigkeit dieser Laufwerksklasse verglichen (HDD nach Drehzahl, SATA-SSD, NVMe nach PCIe-Generation) – eingebaute Daten, nichts wird ins Internet gesendet.",
+                            "\"디스크 성능\"에서 드라이브 연결 방식을 보여 줍니다: SATA I/II/III 또는 NVMe의 PCIe 세대와 레인 수, 그 연결의 한계, 그리고 드라이브가 지원하는 것보다 느리게 동작할 때의 경고(케이블, 포트, 슬롯, BIOS). 최고 읽기 속도를 연결 한계 및 같은 종류 드라이브의 일반 속도(HDD는 회전수, SATA SSD, NVMe는 PCIe 세대)와 비교합니다 – 데이터는 내장되어 있으며 인터넷으로 아무것도 보내지 않습니다." }
+                }
+            },
+            new Entry
+            {
                 Version = "1.3.1", Date = "2026-11-29",
                 Items = new[]
                 {

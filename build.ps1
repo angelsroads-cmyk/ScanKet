@@ -2,7 +2,7 @@
 # Output: dist\ScanKet.exe, dist\ScanKet_Setup_<ver>.exe, dist\ScanKet_Portable_<ver>.zip, dist\SHA256SUMS.txt
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$ver  = '1.2.2'
+$ver  = '1.2.3'
 $csc  = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
 if (-not (Test-Path $csc)) { throw "csc.exe not found: $csc" }
 
@@ -37,10 +37,12 @@ $setupExe = "$dist\ScanKet_Setup_$ver.exe"
 Invoke-Csc ($common + @('/target:winexe', '/define:CLEAN', "/out:$setupExe", "/win32icon:$obj\ScanKet.ico", "/win32manifest:$root\src\setup.manifest",
     "/resource:$dist\ScanKet.exe,ScanKet.exe") + $setup)
 
-# Variant with the optional Yandex Browser offer.
+# Variant with the optional Yandex Browser offer. Its uninstaller is the clean installer above (embedded),
+# so antivirus programs never remove Uninstall.exe from the install folder.
 $yandexExe = "$dist\ScanKet_Setup_$ver-Yandex.exe"
+Copy-Item $setupExe "$obj\Uninstall.exe" -Force
 Invoke-Csc ($common + @('/target:winexe', "/out:$yandexExe", "/win32icon:$obj\ScanKet.ico", "/win32manifest:$root\src\setup.manifest",
-    "/resource:$dist\ScanKet.exe,ScanKet.exe") + $setup)
+    "/resource:$dist\ScanKet.exe,ScanKet.exe", "/resource:$obj\Uninstall.exe,Uninstall.exe") + $setup)
 
 Write-Host '== Portable zip' -ForegroundColor Magenta
 $pdir = Join-Path $obj 'portable\ScanKet'

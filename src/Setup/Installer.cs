@@ -17,8 +17,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Igor Ketov")]
 [assembly: AssemblyCopyright("© 2026 Igor Ketov. All rights reserved.")]
 [assembly: AssemblyTrademark("ScanKet")]
-[assembly: AssemblyVersion("1.2.2.0")]
-[assembly: AssemblyFileVersion("1.2.2.0")]
+[assembly: AssemblyVersion("1.2.3.0")]
+[assembly: AssemblyFileVersion("1.2.3.0")]
 
 namespace ScanKet
 {
@@ -32,7 +32,7 @@ namespace ScanKet
 
     public static class Installer
     {
-        public const string Version = "1.2.2";
+        public const string Version = "1.2.3";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ScanKet";
 #if !CLEAN
         public const string YandexUrl = "https://redirect.appmetrica.yandex.com/serve/1183049761788276612?partner_id=831050&appmetrica_js_redirect=0&clid=15619760&banerid=1315619755&full=0";
@@ -109,7 +109,13 @@ namespace ScanKet
             WriteSetting(AppSettingsPath, "lang", o.Lang);
             string uninst = Path.Combine(dir, "Uninstall.exe");
             string self = Application.ExecutablePath;
-            if (!string.Equals(self, uninst, StringComparison.OrdinalIgnoreCase)) File.Copy(self, uninst, true);
+            // The uninstaller must never contain third-party offers: antivirus programs remove such files, and then
+            // "Apps & features" cannot uninstall ScanKet. The -Yandex build carries the clean installer as a resource.
+            using (var clean = Assembly.GetExecutingAssembly().GetManifestResourceStream("Uninstall.exe"))
+            {
+                if (clean != null) { using (var f = File.Create(uninst)) clean.CopyTo(f); }
+                else if (!string.Equals(self, uninst, StringComparison.OrdinalIgnoreCase)) File.Copy(self, uninst, true);
+            }
             progress(60, uninst);
 
             using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))

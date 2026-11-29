@@ -99,6 +99,20 @@ namespace ScanKet
         {
             new Entry
             {
+                Version = "1.2.3", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "Fixed: ScanKet installed with the -Yandex installer could not be removed in \"Apps & features\" (\"The file is in use\"), because antivirus programs removed its uninstaller. The uninstaller is now always the clean one, without third-party offers.",
+                            "Исправлено: ScanKet, установленный инсталлятором -Yandex, не удалялся через «Приложения и возможности» («Файл занят другой программой»), потому что антивирус убирал его деинсталлятор. Теперь деинсталлятор всегда чистый, без сторонних предложений.",
+                            "已修复：通过 -Yandex 安装程序安装的 ScanKet 无法在“应用和功能”中卸载（“文件正被使用”），因为杀毒软件删除了其卸载程序。现在卸载程序始终是不含第三方推荐的干净版本。",
+                            "Corregido: ScanKet instalado con el instalador -Yandex no se podía desinstalar en «Aplicaciones y características» («El archivo está en uso») porque el antivirus eliminaba su desinstalador. Ahora el desinstalador es siempre el limpio, sin ofertas de terceros.",
+                            "Corretto: ScanKet installato con il programma -Yandex non si poteva rimuovere da «App e funzionalità» («Il file è in uso») perché l'antivirus eliminava il programma di disinstallazione. Ora è sempre quello pulito, senza offerte di terzi.",
+                            "Corrigé : ScanKet installé avec le programme -Yandex ne pouvait pas être désinstallé dans « Applications et fonctionnalités » (« Le fichier est utilisé ») car l'antivirus supprimait son programme de désinstallation. Celui-ci est désormais toujours la version propre, sans offres tierces.",
+                            "Behoben: Mit dem -Yandex-Installer installiertes ScanKet ließ sich unter „Apps & Features“ nicht entfernen („Datei wird verwendet“), weil Antivirenprogramme das Deinstallationsprogramm entfernten. Es ist jetzt immer die saubere Version ohne Drittanbieter-Angebote.",
+                            "수정됨: -Yandex 설치 프로그램으로 설치한 ScanKet을 \"앱 및 기능\"에서 제거할 수 없던 문제(\"파일이 사용 중\")를 해결했습니다. 백신이 제거 프로그램을 삭제했기 때문이며, 이제 제거 프로그램은 항상 타사 제안이 없는 깨끗한 버전입니다." }
+                }
+            },            new Entry
+            {
                 Version = "1.2.2", Date = "2026-11-29",
                 Items = new[]
                 {

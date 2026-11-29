@@ -98,6 +98,21 @@ namespace ScanKet
         {
             new Entry
             {
+                Version = "1.2.1", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "History windows and the duplicates journal: copy selected rows (button, Ctrl+C, right-click menu; Ctrl+A selects all) and save the table to CSV for Excel.",
+                            "Окна истории и журнал дубликатов: копирование выделенных строк (кнопка, Ctrl+C, меню правой кнопки; Ctrl+A – выделить всё) и сохранение таблицы в CSV для Excel.",
+                            "历史窗口和重复项日志：复制所选行（按钮、Ctrl+C、右键菜单；Ctrl+A 全选），并可将表格保存为 CSV 供 Excel 使用。",
+                            "Ventanas de historial y registro de duplicados: copiar las filas seleccionadas (botón, Ctrl+C, menú contextual; Ctrl+A selecciona todo) y guardar la tabla en CSV para Excel.",
+                            "Finestre della cronologia e registro dei duplicati: copia delle righe selezionate (pulsante, Ctrl+C, menu contestuale; Ctrl+A seleziona tutto) e salvataggio della tabella in CSV per Excel.",
+                            "Fenêtres d'historique et journal des doublons : copie des lignes sélectionnées (bouton, Ctrl+C, menu contextuel ; Ctrl+A tout sélectionner) et enregistrement du tableau en CSV pour Excel.",
+                            "Verlaufsfenster und Duplikat-Protokoll: ausgewählte Zeilen kopieren (Schaltfläche, Strg+C, Kontextmenü; Strg+A wählt alles aus) und die Tabelle als CSV für Excel speichern.",
+                            "기록 창과 중복 기록: 선택한 행 복사(버튼, Ctrl+C, 오른쪽 클릭 메뉴; Ctrl+A 전체 선택) 및 Excel용 CSV로 표 저장." }
+                }
+            },
+            new Entry
+            {
                 Version = "1.2.0", Date = "2026-11-29",
                 Items = new[]
                 {

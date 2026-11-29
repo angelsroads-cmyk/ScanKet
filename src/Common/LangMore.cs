@@ -8,7 +8,13 @@ namespace ScanKet
     {
         static readonly Dictionary<string, string[]> D3 = new Dictionary<string, string[]>
         {
-            // ---------- history ----------
+            // ---------- tables: copy / CSV ----------
+            {"tbl_copy", new[]{"Copy rows","Копировать строки","复制行","Copiar filas","Copia righe","Copier les lignes","Zeilen kopieren","행 복사"}},
+            {"tbl_copy_btn", new[]{"Copy selected","Копировать выделенное","复制所选","Copiar selección","Copia selezione","Copier la sélection","Auswahl kopieren","선택 항목 복사"}},
+            {"tbl_select_all", new[]{"Select all","Выделить всё","全选","Seleccionar todo","Seleziona tutto","Tout sélectionner","Alles auswählen","모두 선택"}},
+            {"tbl_csv", new[]{"Save to CSV…","Сохранить в CSV…","保存为 CSV…","Guardar en CSV…","Salva in CSV…","Enregistrer en CSV…","Als CSV speichern…","CSV로 저장…"}},
+            {"tbl_copied", new[]{"Copied rows: {0}","Скопировано строк: {0}","已复制 {0} 行","Filas copiadas: {0}","Righe copiate: {0}","Lignes copiées : {0}","Kopierte Zeilen: {0}","복사한 행: {0}"}},
+            {"tbl_copy_tip", new[]{"Selected rows (Ctrl+click, Shift+click, Ctrl+A) are copied to the clipboard – paste them into Excel or a message. Nothing selected – the whole table is copied.","Выделенные строки (Ctrl+клик, Shift+клик, Ctrl+A) копируются в буфер обмена – их можно вставить в Excel или сообщение. Если ничего не выделено, копируется вся таблица.","所选行（Ctrl+单击、Shift+单击、Ctrl+A）会复制到剪贴板，可粘贴到 Excel 或消息中。未选择时复制整个表格。","Las filas seleccionadas (Ctrl+clic, Mayús+clic, Ctrl+A) se copian al portapapeles para pegarlas en Excel o un mensaje. Sin selección se copia toda la tabla.","Le righe selezionate (Ctrl+clic, Maiusc+clic, Ctrl+A) vengono copiate negli appunti: incollale in Excel o in un messaggio. Senza selezione si copia tutta la tabella.","Les lignes sélectionnées (Ctrl+clic, Maj+clic, Ctrl+A) sont copiées dans le presse-papiers – collez-les dans Excel ou un message. Sans sélection, tout le tableau est copié.","Ausgewählte Zeilen (Strg+Klick, Umschalt+Klick, Strg+A) werden in die Zwischenablage kopiert – zum Einfügen in Excel oder eine Nachricht. Ohne Auswahl wird die ganze Tabelle kopiert.","선택한 행(Ctrl+클릭, Shift+클릭, Ctrl+A)이 클립보드에 복사되어 Excel이나 메시지에 붙여 넣을 수 있습니다. 선택하지 않으면 표 전체가 복사됩니다."}},            // ---------- history ----------
             {"history", new[]{"History","История","历史","Historial","Cronologia","Historique","Verlauf","기록"}},
             {"hist_date", new[]{"Date","Дата","日期","Fecha","Data","Date","Datum","날짜"}},
             {"hist_clear", new[]{"Clear history","Очистить историю","清除历史","Borrar historial","Cancella cronologia","Effacer l'historique","Verlauf löschen","기록 지우기"}},

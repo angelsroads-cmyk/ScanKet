@@ -129,8 +129,9 @@ namespace ScanKet
         readonly string section, title;
         readonly List<HistCol> cols;
         readonly ListView list;
-        readonly NeonButton bClear, bOk;
+        readonly NeonButton bClear, bOk, bCopy, bCsv;
         int count;
+        string note;
 
         public HistoryForm(string title, string section, List<HistCol> cols)
         {
@@ -159,7 +160,14 @@ namespace ScanKet
                 History.Clear(section);
                 Fill();
             };
-            Controls.AddRange(new Control[] { list, bClear, bOk });
+            bCopy = new NeonButton { Text = Lang.T("tbl_copy_btn"), Icon = IconKind.Check, Accent = Theme.Cyan };
+            bCsv = new NeonButton { Text = Lang.T("tbl_csv"), Icon = IconKind.Folder, Accent = Theme.Lime };
+            Action<int> copied = delegate(int n) { note = n > 0 ? Lang.F("tbl_copied", Theme.Count(n)) : null; Invalidate(); };
+            bCopy.Click += delegate { copied(TableExport.Copy(list)); };
+            bCsv.Click += delegate { TableExport.SaveCsv(list, this, "ScanKet_history_" + section); };
+            TableExport.Attach(list, this, "ScanKet_history_" + section, copied);
+            new ToolTip().SetToolTip(bCopy, Lang.T("tbl_copy_tip"));
+            Controls.AddRange(new Control[] { list, bClear, bOk, bCopy, bCsv });
             AcceptButton = bOk; CancelButton = bOk;
             Fill();
         }
@@ -195,7 +203,7 @@ namespace ScanKet
                 list.Items.Add(new ListViewItem(cells.ToArray()) { Tag = new RowTag { Color = color } });
             }
             list.EndUpdate();
-            bClear.Enabled = count > 0;
+            bClear.Enabled = bCopy.Enabled = bCsv.Enabled = count > 0;
             list.Visible = count > 0;
             PerformLayout();
             Invalidate();
@@ -210,6 +218,8 @@ namespace ScanKet
             NeonList.Fit(list, list.Columns.Count - 1);
             bOk.SetBounds(ClientSize.Width - pad - Theme.S(124), ClientSize.Height - pad - bh, Theme.S(124), bh);
             bClear.SetBounds(pad, ClientSize.Height - pad - bh, Theme.S(220), bh);
+            bCopy.SetBounds(bClear.Right + Theme.S(24), ClientSize.Height - pad - bh, Theme.S(260), bh);
+            bCsv.SetBounds(bCopy.Right + Theme.S(8), ClientSize.Height - pad - bh, Theme.S(220), bh);
         }
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); PerformLayout(); }
@@ -220,7 +230,7 @@ namespace ScanKet
             Theme.Smooth(g);
             using (var b = new LinearGradientBrush(ClientRectangle, Theme.Bg2, Theme.Bg, LinearGradientMode.Vertical)) g.FillRectangle(b, ClientRectangle);
             Theme.GlowText(g, title, Theme.Font(14f, true), Theme.Cyan, new PointF(Theme.Sf(14), Theme.Sf(12)), 90);
-            Theme.Text1(g, count == 0 ? Lang.T("hist_empty") : Lang.F("hist_count", Theme.Count(count)), Theme.Font(9f), Theme.TextDim,
+            Theme.Text1(g, count == 0 ? Lang.T("hist_empty") : note ?? Lang.F("hist_count", Theme.Count(count)), Theme.Font(9f, note != null), note != null ? Theme.Lime : Theme.TextDim,
                 new RectangleF(Theme.Sf(240), Theme.Sf(16), ClientSize.Width - Theme.Sf(260), Theme.Sf(26)), StringAlignment.Far);
             if (count == 0)
                 Theme.Text1(g, Lang.T("hist_empty_hint"), Theme.Font(10f), Theme.TextDim, new RectangleF(0, list.Top + Theme.Sf(60), ClientSize.Width, Theme.Sf(30)), StringAlignment.Center);

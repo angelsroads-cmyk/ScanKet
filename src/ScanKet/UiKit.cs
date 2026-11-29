@@ -1,6 +1,9 @@
-// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Text;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -108,6 +111,89 @@ namespace ScanKet
             catch { scroll = true; }
             int sb = scroll ? SystemInformation.VerticalScrollBarWidth + 2 : 2;
             list.Columns[fill].Width = Math.Max(Theme.S(120), list.ClientSize.Width - used - sb);
+        }
+    }
+
+    /// <summary>Copy table rows to the clipboard (tab-separated, pastes straight into Excel) and save tables as CSV.</summary>
+    public static class TableExport
+    {
+        static string Cell(ListViewItem it, int col)
+        {
+            string s = col < it.SubItems.Count ? it.SubItems[col].Text : "";
+            return (s ?? "").Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+        }
+
+        /// <summary>Selected rows (all rows when nothing is selected) with the header line, tab-separated.</summary>
+        public static int Copy(ListView list)
+        {
+            var rows = new List<ListViewItem>();
+            foreach (ListViewItem it in list.SelectedItems) rows.Add(it);
+            if (rows.Count == 0) foreach (ListViewItem it in list.Items) rows.Add(it);
+            if (rows.Count == 0) return 0;
+            rows.Sort(delegate(ListViewItem a, ListViewItem b) { return a.Index.CompareTo(b.Index); });
+            var sb = new StringBuilder();
+            for (int c = 0; c < list.Columns.Count; c++) sb.Append(c > 0 ? "\t" : "").Append(list.Columns[c].Text);
+            sb.Append("\r\n");
+            foreach (var it in rows)
+            {
+                for (int c = 0; c < list.Columns.Count; c++) sb.Append(c > 0 ? "\t" : "").Append(Cell(it, c));
+                sb.Append("\r\n");
+            }
+            try { Clipboard.SetText(sb.ToString()); } catch { return 0; }
+            return rows.Count;
+        }
+
+        static string Csv(string s)
+        {
+            s = s ?? "";
+            // neutralise spreadsheet formula injection and quote
+            if (s.Length > 0 && "=+-@".IndexOf(s[0]) >= 0) s = "'" + s;
+            return "\"" + s.Replace("\"", "\"\"") + "\"";
+        }
+
+        /// <summary>Saves all rows to a CSV file (";" separator, UTF-8 with BOM – opens correctly in Excel).</summary>
+        public static void SaveCsv(ListView list, IWin32Window owner, string fileName)
+        {
+            if (list.Items.Count == 0) return;
+            using (var d = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = fileName + "_" + DateTime.Now.ToString("yyyy-MM-dd") + ".csv" })
+            {
+                if (d.ShowDialog(owner) != DialogResult.OK) return;
+                try
+                {
+                    var sb = new StringBuilder();
+                    for (int c = 0; c < list.Columns.Count; c++) sb.Append(c > 0 ? ";" : "").Append(Csv(list.Columns[c].Text));
+                    sb.Append("\r\n");
+                    foreach (ListViewItem it in list.Items)
+                    {
+                        for (int c = 0; c < list.Columns.Count; c++) sb.Append(c > 0 ? ";" : "").Append(Csv(Cell(it, c)));
+                        sb.Append("\r\n");
+                    }
+                    File.WriteAllText(d.FileName, sb.ToString(), new UTF8Encoding(true));
+                    NeonDialog.Info(owner, "CSV", Lang.F("csv_saved", d.FileName), Theme.Lime);
+                }
+                catch (Exception ex) { NeonDialog.Info(owner, Lang.T("error"), ex.Message, Theme.Red); }
+            }
+        }
+
+        /// <summary>Ctrl+C / Ctrl+A and a right-click menu (copy, select all, save CSV) for any table.</summary>
+        public static void Attach(ListView list, IWin32Window owner, string fileName, Action<int> copied)
+        {
+            list.MultiSelect = true;
+            list.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.Control && e.KeyCode == Keys.C) { int n = Copy(list); if (copied != null) copied(n); e.Handled = true; }
+                else if (e.Control && e.KeyCode == Keys.A) { foreach (ListViewItem it in list.Items) it.Selected = true; e.Handled = true; }
+            };
+            var m = new ContextMenuStrip { Renderer = new NeonRenderer(), Font = Theme.Font(9.5f), ShowImageMargin = false };
+            var copy = new ToolStripMenuItem(Lang.T("tbl_copy")) { ForeColor = Theme.Text, ShortcutKeyDisplayString = "Ctrl+C" };
+            copy.Click += delegate { int n = Copy(list); if (copied != null) copied(n); };
+            var all = new ToolStripMenuItem(Lang.T("tbl_select_all")) { ForeColor = Theme.Text, ShortcutKeyDisplayString = "Ctrl+A" };
+            all.Click += delegate { foreach (ListViewItem it in list.Items) it.Selected = true; };
+            var csv = new ToolStripMenuItem(Lang.T("tbl_csv")) { ForeColor = Theme.Text };
+            csv.Click += delegate { SaveCsv(list, owner, fileName); };
+            m.Items.AddRange(new ToolStripItem[] { copy, all, new ToolStripSeparator(), csv });
+            m.Opening += delegate { copy.Enabled = all.Enabled = csv.Enabled = list.Items.Count > 0; };
+            list.ContextMenuStrip = m;
         }
     }
 

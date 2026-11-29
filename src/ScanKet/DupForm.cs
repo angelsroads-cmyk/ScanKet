@@ -579,6 +579,7 @@ namespace ScanKet
             Controls.AddRange(new Control[] { list, bUndo, bPurge, bOpenQ, bLog, bOk });
             AcceptButton = bOk; CancelButton = bOk;
             list.SelectedIndexChanged += delegate { UpdateButtons(); };
+            TableExport.Attach(list, this, "ScanKet_duplicates_journal", null);
             bUndo.Click += delegate { Undo(); };
             bPurge.Click += delegate { Purge(); };
             bOpenQ.Click += delegate

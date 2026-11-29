@@ -115,6 +115,7 @@ namespace ScanKet
                 else if (lo.StartsWith("/depth:")) int.TryParse(a.Substring(7), out depth);
             }
             if (string.IsNullOrEmpty(path)) return 2;
+            if (path.StartsWith("@")) { try { path = Fleet.ReadList(path.Substring(1), null); } catch { return 3; } if (path.Length == 0) return 3; }
             try
             {
                 foreach (var part in path.Split('|')) if (!Directory.Exists(part)) return 3;

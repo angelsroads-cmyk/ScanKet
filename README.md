@@ -31,6 +31,7 @@ No admin rights needed to install or run. Settings stay next to the exe in porta
 | 🔎 **Search (Ctrl+F)** | Words in the name (`*` and `?` work), size (`>100MB`, `<1KB`), extension (`*.mp4`) and kind (`type:video`). Everything else on the chart is dimmed and the matches glow. F3 opens the list of results. |
 | 🛠 **Standard and Advanced modes** | Standard mode keeps only what an ordinary user needs. Advanced mode (switch in the header) adds tools for administrators and DevOps: size on disk (honest for sparse, compressed and cloud-only OneDrive files), JSON export, owner and permissions, a console in any folder, several folders in one chart, Computer Management, Disk Management, Services and Event Viewer, and the cloud cost of old files. |
 | 🤖 **Automation** | `ScanKet.exe /report:D:\ /out:report.json` scans without a window and writes a JSON (or `.csv`) report for scripts, schedulers and monitoring. Exit code 0 means OK, 1 means some folders could not be read. |
+| 🖧 **Servers and shares** (advanced) | The "+" menu next to "Choose folder" can scan the folders from a list file (`\\server\share`, one per line, also `/report:@list.txt`) and compare two JSON reports, for example two servers or two dates. It also lists the fastest growing folders over 7, 30, 90 or 365 days (`/growth /days:30 /out:growth.json`) and can create a daily snapshot task in the Windows Task Scheduler (`/snapshot:D:\`). |
 | 🩺 **Drive health (S.M.A.R.T.)** | Good / Caution / Bad verdict, temperature, SSD wear, power-on hours, total writes and the full attribute table. NVMe and SATA are supported. |
 | 🏎 **Drive performance** | Sequential and random read/write tests (SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1, RND4K Q1T1, plus NVMe, peak and real-world profiles) in MB/s, GB/s, IOPS and µs. The tests use direct uncached I/O with a real queue depth. The window also shows how the drive is connected (SATA I/II/III, or PCIe generation and lanes for NVMe) with the limit of that link, warns when the link runs slower than the drive supports, and compares the result with the typical speed of this class of drive. |
 | 🧹 **Safe cleanup** | Temp files, crash dumps, error reports, shader caches and browser caches (never passwords, cookies or history), Recycle Bin, and stale registry entries. The registry is backed up to `.reg` before any change. Deletions cannot be redirected through junctions. |
@@ -72,6 +73,9 @@ ScanKet.exe /dupes:D:\     duplicate finder
 ScanKet.exe /old:D:\       old files and archive
 ScanKet.exe /diff:D:\      what changed since earlier scans
 ScanKet.exe /report:D:\ /out:report.json [/top:50] [/depth:3]   headless report (JSON or .csv)
+ScanKet.exe /report:@servers.txt /out:report.json              folders from a list file
+ScanKet.exe /snapshot:D:\        keep a snapshot without a window (for the Task Scheduler)
+ScanKet.exe /growth /days:30 /out:growth.json                  fastest growing folders
 ScanKet.exe /optimize:D:   optimization / defragmentation
 ScanKet.exe /clean         cleanup
 ScanKet_Setup_<version>.exe /silent [/portable] [/dir "path"] [/lang:en]

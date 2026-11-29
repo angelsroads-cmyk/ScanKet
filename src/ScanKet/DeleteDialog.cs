@@ -98,7 +98,7 @@ namespace ScanKet
         string NoteText()
         {
             string s = forever ? Lang.T("dc_note_forever") : noBin ? Lang.T("dc_note_nobin") : Lang.T("dc_note_recycle");
-            return s + "\n" + Lang.F("dc_note_log", DeleteLog.FilePath);
+            return s + "\n" + Lang.F("dc_note_log", FileOps.Pretty(DeleteLog.FilePath));
         }
 
         protected override void OnShown(EventArgs e) { base.OnShown(e); bCancel.Focus(); }

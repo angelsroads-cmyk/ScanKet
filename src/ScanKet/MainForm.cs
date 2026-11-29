@@ -156,7 +156,7 @@ namespace ScanKet
             drives.DriveClicked += delegate(string p) { SelectDrive(p); };
             drives.DriveDoubleClicked += delegate(string p) { selectedPath = p; StartScan(p, null); };
             bMode.Click += delegate { AppMode.Advanced = !AppMode.Advanced; ApplyMode(); };
-            bMulti.Click += delegate { ChooseSeveral(); };
+            bMulti.Click += delegate { ShowAdvancedTools(); };
             bDiskMgmt.Click += delegate { FileOps.OpenSystem("diskmgmt", this); };
             bServices.Click += delegate { FileOps.OpenSystem("services", this); };
             bEvents.Click += delegate { FileOps.OpenSystem("events", this); };
@@ -807,7 +807,7 @@ namespace ScanKet
 
         void ShowDeleteInfo()
         {
-            NeonDialog.InfoLink(this, Lang.T("del_info_title"), Lang.F("del_info_text", DeleteLog.FilePath), Theme.Orange,
+            NeonDialog.InfoLink(this, Lang.T("del_info_title"), Lang.F("del_info_text", FileOps.Pretty(DeleteLog.FilePath)), Theme.Orange,
                 Lang.T("del_open_log"), null, delegate { DeleteLog.Open(this); });
         }
         void DoRecycle(FsNode n, Action<FsNode> gone)
@@ -997,7 +997,7 @@ namespace ScanKet
             if (bMode.Width < Theme.S(100)) bMode.Text = "";
             bMode.Accent = adv ? Theme.Orange : Theme.Purple;
             tips.SetToolTip(bMode, Lang.T(adv ? "mode_adv_tip" : "mode_std_tip"));
-            tips.SetToolTip(bMulti, Lang.T("multi_tip"));
+            tips.SetToolTip(bMulti, Lang.T("adv_tools_tip"));
             tips.SetToolTip(bDiskMgmt, Lang.T("q_diskmgmt"));
             tips.SetToolTip(bServices, Lang.T("q_services"));
             tips.SetToolTip(bEvents, Lang.T("q_events"));
@@ -1028,6 +1028,27 @@ namespace ScanKet
             }
             if (list.Count == 1) StartScan(list[0], null);
             else if (list.Count > 1) StartScan(string.Join("|", list.ToArray()), null);
+        }
+
+        /// <summary>Advanced tools for many folders, shares and servers.</summary>
+        void ShowAdvancedTools()
+        {
+            var m = new ContextMenuStrip { Renderer = new NeonRenderer(), Font = Theme.Font(9.5f), ShowImageMargin = false, ForeColor = Theme.Text };
+            m.Closed += delegate { BeginInvoke((MethodInvoker)delegate { m.Dispose(); }); };
+            Add(m, Lang.T("adv_multi"), null, delegate { ChooseSeveral(); });
+            Add(m, Lang.T("adv_list"), null, delegate { string j = Fleet.PickList(this); if (j != null) StartScan(j, null); });
+            m.Items.Add(new ToolStripSeparator());
+            Add(m, Lang.T("adv_compare"), null, delegate { Fleet.CompareReports(this); });
+            if (treeRoot != null) Add(m, Lang.T("adv_json"), null, delegate { Reports.SaveJson(treeRoot, this); });
+            m.Items.Add(new ToolStripSeparator());
+            foreach (int days in new[] { 7, 30, 90, 365 })
+            {
+                int dd = days;
+                Add(m, Lang.F("adv_growth", dd), null, delegate { Fleet.ShowGrowing(this, dd); });
+            }
+            string root = treeRoot != null && !treeRoot.IsVirtual ? treeRoot.FullPath : selectedPath;
+            Add(m, root != null ? Lang.F("adv_schedule", root) : Lang.T("adv_schedule0"), null, delegate { Fleet.ScheduleDialog(this, root); });
+            m.Show(bMulti, new Point(bMulti.Width, 0), ToolStripDropDownDirection.AboveRight);
         }
 
         // ---------------- search (Ctrl+F) ----------------

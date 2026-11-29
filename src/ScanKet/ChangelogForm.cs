@@ -99,6 +99,29 @@ namespace ScanKet
         {
             new Entry
             {
+                Version = "1.4.1", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "Advanced mode, \"+\" menu next to \"Choose folder\": compare two JSON reports (two servers or two dates) in the \"What changed\" window; scan folders from a list file (\\\\server\\share, one per line; also /report:@list.txt); fastest growing folders over 7, 30, 90 or 365 days from the snapshots (also /growth /days:30 /out:growth.json); a daily snapshot through the Windows Task Scheduler (/snapshot:D:\\).",
+                            "Расширенный режим, меню «+» рядом с «Выбрать папку»: сравнение двух отчётов JSON (два сервера или две даты) в окне «Что изменилось»; сканирование папок из файла-списка (\\\\сервер\\папка, по одной в строке; также /report:@list.txt); быстрее всего растущие папки за 7, 30, 90 или 365 дней по снимкам (также /growth /days:30 /out:growth.json); ежедневный снимок через Планировщик заданий Windows (/snapshot:D:\\).",
+                            "高级模式，“选择文件夹”旁的“+”菜单：在“有何变化”窗口中比较两份 JSON 报告（两台服务器或两个日期）；从列表文件扫描文件夹（\\\\server\\share，每行一个；也可 /report:@list.txt）；根据快照列出 7、30、90 或 365 天内增长最快的文件夹（也可 /growth /days:30 /out:growth.json）；通过 Windows 任务计划程序每日快照（/snapshot:D:\\）。",
+                            "Modo avanzado, menú «+» junto a «Elegir carpeta»: comparar dos informes JSON (dos servidores o dos fechas) en la ventana «Qué ha cambiado»; analizar carpetas de un archivo de lista (\\\\servidor\\recurso, una por línea; también /report:@list.txt); carpetas que más crecen en 7, 30, 90 o 365 días según las instantáneas (también /growth /days:30 /out:growth.json); instantánea diaria con el Programador de tareas (/snapshot:D:\\).",
+                            "Modalità avanzata, menu «+» accanto a «Scegli cartella»: confronto di due report JSON (due server o due date) nella finestra «Cosa è cambiato»; scansione delle cartelle da un file elenco (\\\\server\\condivisione, una per riga; anche /report:@list.txt); cartelle che crescono di più in 7, 30, 90 o 365 giorni dalle istantanee (anche /growth /days:30 /out:growth.json); istantanea giornaliera con l'Utilità di pianificazione (/snapshot:D:\\).",
+                            "Mode avancé, menu « + » à côté de « Choisir un dossier » : comparaison de deux rapports JSON (deux serveurs ou deux dates) dans la fenêtre « Ce qui a changé » ; analyse des dossiers d'un fichier liste (\\\\serveur\\partage, un par ligne ; aussi /report:@list.txt) ; dossiers qui grossissent le plus sur 7, 30, 90 ou 365 jours d'après les instantanés (aussi /growth /days:30 /out:growth.json) ; instantané quotidien via le Planificateur de tâches (/snapshot:D:\\).",
+                            "Erweiterter Modus, Menü „+“ neben „Ordner wählen“: zwei JSON-Berichte (zwei Server oder zwei Daten) im Fenster „Was hat sich geändert“ vergleichen; Ordner aus einer Listendatei scannen (\\\\Server\\Freigabe, einer pro Zeile; auch /report:@list.txt); am schnellsten wachsende Ordner über 7, 30, 90 oder 365 Tage aus den Schnappschüssen (auch /growth /days:30 /out:growth.json); täglicher Schnappschuss über die Windows-Aufgabenplanung (/snapshot:D:\\).",
+                            "고급 모드, \"폴더 선택\" 옆 \"+\" 메뉴: \"무엇이 바뀌었나\" 창에서 JSON 보고서 두 개 비교(서버 두 대 또는 날짜 두 개), 목록 파일의 폴더 검사(\\\\server\\share, 한 줄에 하나; /report:@list.txt도 가능), 스냅샷 기준 7·30·90·365일 동안 가장 빨리 커진 폴더(/growth /days:30 /out:growth.json도 가능), Windows 작업 스케줄러로 매일 스냅샷(/snapshot:D:\\)." },
+                    new[] { "Paths of ScanKet's own files are shown as %APPDATA%\\… so the account name does not end up in screenshots.",
+                            "Пути к собственным файлам ScanKet показываются как %APPDATA%\\…, чтобы имя учётной записи не попадало на скриншоты.",
+                            "ScanKet 自身文件的路径显示为 %APPDATA%\\…，避免账户名出现在截图中。",
+                            "Las rutas de los archivos propios de ScanKet se muestran como %APPDATA%\\…, para que el nombre de la cuenta no aparezca en las capturas.",
+                            "I percorsi dei file di ScanKet sono mostrati come %APPDATA%\\…, così il nome dell'account non finisce negli screenshot.",
+                            "Les chemins des fichiers de ScanKet s'affichent sous la forme %APPDATA%\\…, pour que le nom du compte n'apparaisse pas sur les captures d'écran.",
+                            "Pfade zu ScanKets eigenen Dateien werden als %APPDATA%\\… angezeigt, damit der Kontoname nicht in Screenshots landet.",
+                            "ScanKet 자체 파일 경로는 %APPDATA%\\… 형식으로 표시되어 계정 이름이 스크린샷에 나타나지 않습니다." }
+                }
+            },
+            new Entry
+            {
                 Version = "1.4.0", Date = "2026-11-29",
                 Items = new[]
                 {

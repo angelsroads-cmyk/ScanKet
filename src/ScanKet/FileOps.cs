@@ -365,6 +365,20 @@ namespace ScanKet
             }
         }
 
+        /// <summary>A path for the screen: the user profile folders become %APPDATA%, %LOCALAPPDATA%, %USERPROFILE%,
+        /// so the account name does not end up in screenshots.</summary>
+        public static string Pretty(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return path;
+            foreach (var v in new[] { "LOCALAPPDATA", "APPDATA", "USERPROFILE" })
+            {
+                string d = Environment.GetEnvironmentVariable(v);
+                if (!string.IsNullOrEmpty(d) && path.StartsWith(d.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
+                    return "%" + v + "%" + path.Substring(d.TrimEnd('\\').Length);
+            }
+            return path;
+        }
+
         static string MakeSafe(string s)
         {
             foreach (char c in Path.GetInvalidFileNameChars()) s = s.Replace(c, '_');

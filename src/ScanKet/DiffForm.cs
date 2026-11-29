@@ -29,7 +29,23 @@ namespace ScanKet
         int viewIdx, filterIdx;
         string error;
 
+        string pairOld, pairNew;    // comparing two reports instead of snapshots
+
         public DiffForm(string root, FsNode live, string currentSnapFile, string focusPath, Action<string> showInChart)
+            : this(root, live, currentSnapFile, focusPath, showInChart, false) { }
+
+        /// <summary>Compares two trees from outside (two JSON reports, e.g. of two servers or two dates).</summary>
+        public DiffForm(SnapNode older, string olderLabel, SnapNode newer, string newerLabel, string rootPath)
+            : this(rootPath, null, null, null, null, true)
+        {
+            pairOld = olderLabel; pairNew = newerLabel;
+            diff = DiffNode.Build(older, newer);
+            cur = diff;
+            Text = "ScanKet – " + Lang.T("rc_title");
+            Fill();
+        }
+
+        DiffForm(string root, FsNode live, string currentSnapFile, string focusPath, Action<string> showInChart, bool pair)
         {
             this.root = root;
             this.live = live;
@@ -47,7 +63,7 @@ namespace ScanKet
             KeyPreview = true;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
-            var snaps = Snapshots.List(root);
+            var snaps = pair ? new List<SnapInfo>() : Snapshots.List(root);
             if (live != null) nowTree = Snapshots.FromTree(live);
             else if (snaps.Count > 0) { nowInfo = snaps[0]; currentSnapFile = snaps[0].File; }
             foreach (var s in snaps) if (!string.Equals(s.File, currentSnapFile, StringComparison.OrdinalIgnoreCase)) baselines.Add(s);
@@ -106,6 +122,7 @@ namespace ScanKet
             };
             list.SelectedIndexChanged += delegate { UpdateButtons(); };
 
+            if (pair) return;
             if (baselines.Count > 0) SetBase(baselines[0], RelOf(focusPath));
             else Fill();
         }
@@ -230,7 +247,7 @@ namespace ScanKet
             NeonList.Fit(list, 0);
             bView.Text = Lang.F("df_view", Lang.T(viewIdx == 0 ? "df_view_tree" : "df_view_flat"));
             bFilter.Text = Lang.F("du_show", Lang.T("df_f_" + Filters[filterIdx]));
-            bBase.Text = baseInfo != null ? Lang.F("df_base", baseInfo.Time.ToString("g"), Ago(baseInfo.Time)) : Lang.T("df_no_base_btn");
+            bBase.Text = pairOld != null ? Lang.F("rc_pair", pairOld, pairNew) : baseInfo != null ? Lang.F("df_base", baseInfo.Time.ToString("g"), Ago(baseInfo.Time)) : Lang.T("df_no_base_btn");
             UpdateButtons();
             PerformLayout();
             Invalidate();
@@ -309,14 +326,14 @@ namespace ScanKet
             using (var b = new LinearGradientBrush(ClientRectangle, Theme.Bg2, Theme.Bg, LinearGradientMode.Vertical)) g.FillRectangle(b, ClientRectangle);
             Theme.GlowText(g, Lang.T("df_title"), Theme.Font(14f, true), Theme.Yellow, new PointF(pad, Theme.Sf(12)), 90);
             Theme.Text1(g, root, Theme.Font(10f, true), Theme.Cyan, new RectangleF(pad + Theme.Sf(260), Theme.Sf(14), ClientSize.Width - 2 * pad - Theme.Sf(260), Theme.Sf(26)));
-            Theme.TextWrap(g, Lang.F("df_note", Snapshots.Keep, Theme.Size(Snapshots.FileMin)), Theme.Font(8.5f), Theme.TextDim,
+            Theme.TextWrap(g, pairOld != null ? Lang.T("rc_note") : Lang.F("df_note", Snapshots.Keep, Theme.Size(Snapshots.FileMin)), Theme.Font(8.5f), Theme.TextDim,
                 new RectangleF(pad, Theme.Sf(46), ClientSize.Width - 2 * pad, Theme.Sf(40)));
 
             // tiles: was / now / change
             int W = ClientSize.Width, gap = Theme.S(10), tw = (W - 2 * pad - 2 * gap) / 3;
             var d = cur ?? diff;
-            string nowLabel = live != null ? Lang.T("df_now_scan") : nowInfo != null ? nowInfo.Time.ToString("g") : "";
-            Tile(g, new Rectangle(pad, TilesY, tw, TilesH), Lang.T("df_col_was") + (baseInfo != null ? "  ·  " + baseInfo.Time.ToString("g") : ""),
+            string nowLabel = pairNew ?? (live != null ? Lang.T("df_now_scan") : nowInfo != null ? nowInfo.Time.ToString("g") : "");
+            Tile(g, new Rectangle(pad, TilesY, tw, TilesH), Lang.T("df_col_was") + (pairOld != null ? "  ·  " + pairOld : baseInfo != null ? "  ·  " + baseInfo.Time.ToString("g") : ""),
                 d == null || d.Old < 0 ? "–" : Theme.Size(d.Old), Theme.Purple);
             Tile(g, new Rectangle(pad + tw + gap, TilesY, tw, TilesH), Lang.T("df_col_now") + "  ·  " + nowLabel,
                 d == null || d.New < 0 ? "–" : Theme.Size(d.New), Theme.Cyan);

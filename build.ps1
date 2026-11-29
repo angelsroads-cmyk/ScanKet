@@ -2,7 +2,7 @@
 # Output: dist\ScanKet.exe, dist\ScanKet_Setup_<ver>.exe, dist\ScanKet_Portable_<ver>.zip, dist\SHA256SUMS.txt
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$ver  = '1.4.0'
+$ver  = '1.4.1'
 $csc  = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
 if (-not (Test-Path $csc)) { throw "csc.exe not found: $csc" }
 

@@ -13,9 +13,9 @@ A sunburst chart shows where your space went. Next to it: drive health (S.M.A.R.
 
 | File | What it is |
 |---|---|
-| **`ScanKet_Portable_1.0.0.zip`** | **Recommended.** Unzip anywhere and run, nothing is installed. |
-| `ScanKet_Setup_1.0.0_Clean.exe` | Installer with Start menu and desktop shortcuts. No third-party offers. |
-| `ScanKet_Setup_1.0.0.exe` | The same installer, plus an optional Yandex Browser offer (Windows 10/11; untick it to skip). Some antivirus programs flag installers with such offers as adware. |
+| **`ScanKet_Portable_1.1.0.zip`** | **Recommended.** Unzip anywhere and run, nothing is installed. |
+| `ScanKet_Setup_1.1.0.exe` | Installer with Start menu and desktop shortcuts. No third-party offers. |
+| `ScanKet_Setup_1.1.0-Yandex.exe` | The same installer, plus an optional Yandex Browser offer (Windows 10/11; untick it to skip). Some antivirus programs flag installers with such offers as adware. |
 
 Check the files against `SHA256SUMS.txt`.
 
@@ -32,6 +32,7 @@ No admin rights needed to install or run. Settings stay next to the exe in porta
 | 🧹 **Safe cleanup** | Temp files, crash dumps, error reports, shader caches and browser caches (never passwords, cookies or history), Recycle Bin, and stale registry entries. The registry is backed up to `.reg` before any change. Deletions cannot be redirected through junctions. |
 | 🧩 **Drive optimization** | Detects HDD vs SSD for real. HDD: cluster map and defragmentation of the whole drive or a single file or folder, done by Windows' own `FSCTL_MOVE_FILE`. SSD: defragmentation is blocked. Instead you get TRIM status, a "run TRIM now" button and a few safe Windows tweaks with an "as it was" button. |
 | 🗂 **File tools** | Open, copy, move, rename, recycle, SHA-256 and CSV report, from the chart or the list. |
+| 🛡 **Careful deletion** | Before anything is deleted, a window shows exactly what goes away: path, size, files, folders and the largest contents. "Cancel" is the default button, and big deletions need an extra tick. Del works only on the item you selected. Every deletion is written to a journal together with the file list. |
 | 🌍 **8 languages** | English, Русский, 中文, Español, Italiano, Français, Deutsch, 한국어. |
 | 🌗 **Dark & light themes** | Neon night or a soft pastel day. |
 | 🖥 **Runs everywhere** | Windows XP SP3, Vista, 7, 8, 10 and 11, x86 and x64. It needs .NET Framework 4.0, which is built into Windows 8 – 11. |
@@ -48,7 +49,7 @@ No admin rights needed to install or run. Settings stay next to the exe in porta
 ## Privacy
 
 ScanKet collects nothing and sends nothing. There is no telemetry and no account.
-The program touches the internet only when you click a link. The regular installer can also download a third-party browser, but only if you leave its checkbox on. The portable zip and the Clean installer never do.
+The program touches the internet only when you click a link. The regular installer can also download a third-party browser, but only if you leave its checkbox on. The portable zip and the main installer never do.
 
 ## Command line
 
@@ -58,7 +59,7 @@ ScanKet.exe /health:C:     drive health
 ScanKet.exe /perf:D:       speed test
 ScanKet.exe /optimize:D:   optimization / defragmentation
 ScanKet.exe /clean         cleanup
-ScanKet_Setup_1.0.0.exe /silent [/portable] [/dir "path"] [/lang:en]
+ScanKet_Setup_1.1.0.exe /silent [/portable] [/dir "path"] [/lang:en]
 ```
 
 ## Build from source

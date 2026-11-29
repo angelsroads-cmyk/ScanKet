@@ -17,8 +17,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Igor Ketov")]
 [assembly: AssemblyCopyright("© 2026 Igor Ketov. All rights reserved.")]
 [assembly: AssemblyTrademark("ScanKet")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace ScanKet
 {
@@ -32,7 +32,7 @@ namespace ScanKet
 
     public static class Installer
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ScanKet";
 #if !CLEAN
         public const string YandexUrl = "https://redirect.appmetrica.yandex.com/serve/1183049761788276612?partner_id=831050&appmetrica_js_redirect=0&clid=15619760&banerid=1315619755&full=0";
@@ -45,7 +45,7 @@ namespace ScanKet
         }
 
 #if CLEAN
-        /// <summary>Clean build (ScanKet_Setup_x_Clean.exe): no third-party offers at all, the code is not even compiled in.</summary>
+        /// <summary>Clean build (ScanKet_Setup_x.exe, the main installer): no third-party offers at all, the code is not even compiled in.</summary>
         public static bool OfferAvailable { get { return false; } }
 #else
         /// <summary>The Yandex Browser offer is shown only where the browser is supported (Windows 10/11).</summary>

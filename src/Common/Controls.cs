@@ -268,13 +268,19 @@ namespace ScanKet
         /// <summary>Message with a clickable link (e.g. mailto:) at the bottom left, next to OK.</summary>
         public static void InfoLink(IWin32Window owner, string title, string text, Color accent, string linkText, string url)
         {
+            InfoLink(owner, title, text, accent, linkText, url, null);
+        }
+
+        /// <summary>Same, but the link runs an action instead of opening a URL.</summary>
+        public static void InfoLink(IWin32Window owner, string title, string text, Color accent, string linkText, string url, Action onClick)
+        {
             using (var d = new NeonDialog(title, text, accent, false, null))
             {
                 var ok = d.AddButton(Lang.T("ok"), DialogResult.OK, true, 0, 1);
                 d.AcceptButton = ok; d.CancelButton = ok;
                 var link = new LinkLabel
                 {
-                    Text = "✉  " + linkText, AutoSize = true, BackColor = Color.Transparent, Font = Theme.Font(10.5f, true),
+                    Text = (onClick != null ? "»  " : "✉  ") + linkText, AutoSize = true, BackColor = Color.Transparent, Font = Theme.Font(10.5f, true),
                     LinkColor = Theme.Cyan, ActiveLinkColor = Theme.Pink, VisitedLinkColor = Theme.Cyan, LinkBehavior = LinkBehavior.HoverUnderline,
                     Cursor = Cursors.Hand
                 };
@@ -283,6 +289,7 @@ namespace ScanKet
                 link.Top = ok.Top + (ok.Height - link.PreferredHeight) / 2;
                 link.LinkClicked += delegate
                 {
+                    if (onClick != null) { onClick(); return; }
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); }
                     catch
                     {

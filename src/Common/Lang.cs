@@ -36,6 +36,13 @@ namespace ScanKet
             return key;
         }
 
+        /// <summary>Text of the current language from an array in the order of Codes (falls back to English).</summary>
+        public static string Pick(string[] v)
+        {
+            if (v == null || v.Length == 0) return "";
+            return index < v.Length && v[index] != null ? v[index] : v[0];
+        }
+
         public static string F(string key, params object[] args)
         {
             return string.Format(CultureInfo.CurrentCulture, T(key), args);

@@ -136,30 +136,58 @@ namespace ScanKet
             ShellExecuteEx(ref info);
         }
 
-        /// <summary>Moves to Recycle Bin through the Windows shell (the shell shows its own confirmation).</summary>
-        public static bool Recycle(FsNode n, IWin32Window owner)
+        // SHFileOperation: our own detailed confirmation replaces the shell's question (FOF_NOCONFIRMATION), but the
+        // shell still warns when something cannot go to the Recycle Bin and would be destroyed (FOF_WANTNUKEWARNING).
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 1)]
+        struct SHFILEOP32 { public IntPtr hwnd; public uint wFunc; public string pFrom, pTo; public ushort fFlags; public int fAnyOperationsAborted; public IntPtr hNameMappings; public string lpszProgressTitle; }
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct SHFILEOP64 { public IntPtr hwnd; public uint wFunc; public string pFrom, pTo; public ushort fFlags; public int fAnyOperationsAborted; public IntPtr hNameMappings; public string lpszProgressTitle; }
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHFileOperationW")] static extern int Op32(ref SHFILEOP32 op);
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHFileOperationW")] static extern int Op64(ref SHFILEOP64 op);
+        const ushort FOF_NOCONFIRMATION = 0x10, FOF_ALLOWUNDO = 0x40, FOF_WANTNUKEWARNING = 0x4000;
+
+        static int ShellDelete(string path, bool undo, IWin32Window owner, out bool aborted)
         {
-            if (!Guard(n, owner)) return false;
-            try
+            ushort flags = (ushort)(FOF_NOCONFIRMATION | (undo ? FOF_ALLOWUNDO | FOF_WANTNUKEWARNING : 0));
+            IntPtr hwnd = owner != null ? owner.Handle : IntPtr.Zero;
+            int r;
+            if (IntPtr.Size == 8)
             {
-                if (n.IsDir) VbFs.DeleteDirectory(n.FullPath, UIOption.AllDialogs, RecycleOption.SendToRecycleBin);
-                else VbFs.DeleteFile(n.FullPath, UIOption.AllDialogs, RecycleOption.SendToRecycleBin);
+                var op = new SHFILEOP64 { hwnd = hwnd, wFunc = 3, pFrom = path + "\0", fFlags = flags };
+                r = Op64(ref op); aborted = op.fAnyOperationsAborted != 0;
             }
-            catch (Exception ex) { Fail(owner, ex); }
-            return !Exists(n);
+            else
+            {
+                var op = new SHFILEOP32 { hwnd = hwnd, wFunc = 3, pFrom = path + "\0", fFlags = flags };
+                r = Op32(ref op); aborted = op.fAnyOperationsAborted != 0;
+            }
+            return r;
         }
 
-        public static bool DeleteForever(FsNode n, IWin32Window owner)
+        /// <summary>Moves to Recycle Bin after ScanKet's own detailed confirmation; every attempt goes to the deletion journal.</summary>
+        public static bool Recycle(FsNode n, IWin32Window owner) { return Delete(n, owner, false); }
+
+        public static bool DeleteForever(FsNode n, IWin32Window owner) { return Delete(n, owner, true); }
+
+        static bool Delete(FsNode n, IWin32Window owner, bool forever)
         {
             if (!Guard(n, owner)) return false;
-            if (!NeonDialog.Confirm(owner, Lang.T("m_delete").TrimEnd('…'), Lang.F("confirm_delete", n.FullPath), Theme.Red)) return false;
+            if (!DeleteDialog.Ask(owner, n, forever)) return false;
+            bool permanent = forever || DeleteDialog.NoRecycleBin(n.FullPath);
+            string mode = permanent ? "PERMANENT" : "RECYCLE";
+            string error = null;
             try
             {
-                if (n.IsDir) VbFs.DeleteDirectory(n.FullPath, UIOption.OnlyErrorDialogs, RecycleOption.DeletePermanently);
-                else VbFs.DeleteFile(n.FullPath, UIOption.OnlyErrorDialogs, RecycleOption.DeletePermanently);
+                bool aborted;
+                int r = ShellDelete(n.FullPath, !forever, owner, out aborted);
+                if (aborted) error = "cancelled";
+                else if (r != 0) error = "error 0x" + r.ToString("X");
             }
-            catch (Exception ex) { Fail(owner, ex); }
-            return !Exists(n);
+            catch (Exception ex) { error = ex.Message; }
+            bool ok = !Exists(n);
+            DeleteLog.Write(n, mode, ok, ok ? null : error);
+            if (!ok && error != null && error != "cancelled") NeonDialog.Info(owner, Lang.T("error"), n.FullPath + "\n" + error, Theme.Red);
+            return ok;
         }
 
         static string PickFolder(IWin32Window owner, string title)

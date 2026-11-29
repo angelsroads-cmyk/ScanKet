@@ -1,14 +1,16 @@
-# ScanKet build script. Uses only the C# compiler that ships with Windows (.NET Framework 4.x).
+﻿# ScanKet build script. Uses only the C# compiler that ships with Windows (.NET Framework 4.x).
 # Output: dist\ScanKet.exe, dist\ScanKet_Setup_<ver>.exe, dist\ScanKet_Portable_<ver>.zip, dist\SHA256SUMS.txt
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$ver  = '1.0.0'
+$ver  = '1.1.0'
 $csc  = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe"
 if (-not (Test-Path $csc)) { throw "csc.exe not found: $csc" }
 
 $obj  = Join-Path $root 'obj'
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force $obj, $dist | Out-Null
+# start from an empty dist, so SHA256SUMS lists only this version's files
+Get-ChildItem $dist -File | Remove-Item -Force
 
 $fw = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319"
 $refs = @('System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','Microsoft.VisualBasic.dll') | ForEach-Object { "/r:$fw\$_" }
@@ -30,13 +32,14 @@ Invoke-Csc ($common + @('/target:winexe', "/out:$dist\ScanKet.exe", "/win32icon:
 
 Write-Host '== Setup' -ForegroundColor Magenta
 $setup = Get-ChildItem "$root\src\Common\*.cs", "$root\src\Setup\*.cs" | ForEach-Object { $_.FullName }
+# Main installer: no third-party offers compiled in at all (/define:CLEAN).
 $setupExe = "$dist\ScanKet_Setup_$ver.exe"
-Invoke-Csc ($common + @('/target:winexe', "/out:$setupExe", "/win32icon:$obj\ScanKet.ico", "/win32manifest:$root\src\setup.manifest",
+Invoke-Csc ($common + @('/target:winexe', '/define:CLEAN', "/out:$setupExe", "/win32icon:$obj\ScanKet.ico", "/win32manifest:$root\src\setup.manifest",
     "/resource:$dist\ScanKet.exe,ScanKet.exe") + $setup)
 
-# Clean installer: the same, but with no third-party offers compiled in (for catalogs, winget, strict antivirus).
-$cleanExe = "$dist\ScanKet_Setup_${ver}_Clean.exe"
-Invoke-Csc ($common + @('/target:winexe', '/define:CLEAN', "/out:$cleanExe", "/win32icon:$obj\ScanKet.ico", "/win32manifest:$root\src\setup.manifest",
+# Variant with the optional Yandex Browser offer.
+$yandexExe = "$dist\ScanKet_Setup_$ver-Yandex.exe"
+Invoke-Csc ($common + @('/target:winexe', "/out:$yandexExe", "/win32icon:$obj\ScanKet.ico", "/win32manifest:$root\src\setup.manifest",
     "/resource:$dist\ScanKet.exe,ScanKet.exe") + $setup)
 
 Write-Host '== Portable zip' -ForegroundColor Magenta

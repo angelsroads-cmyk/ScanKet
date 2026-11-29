@@ -15,7 +15,8 @@ namespace ScanKet
     {
         readonly string startPath;
         readonly NeonButton bLang, bAdmin, bAbout, bFolder, bTheme;
-        readonly NeonButton bBack, bFwd, bUp, bHome, bRefresh, bDelete, bSum, bLess, bMore;
+        readonly NeonButton bBack, bFwd, bUp, bHome, bRefresh, bDelete, bDelInfo, bSum, bLess, bMore;
+        int delSepX = -1;
         readonly NeonButton bPc, bCleanMgr, bApps, bMgmt, bBin;
         readonly NeonButton bHealth, bPerf, bClean, bOptimize;
         /// <summary>Accent of every themed control, re-read after a day/night switch.</summary>
@@ -69,6 +70,7 @@ namespace ScanKet
             bHome = Btn(IconKind.Home, delegate { return Theme.Cyan; });
             bRefresh = Btn(IconKind.Refresh, delegate { return Theme.Lime; });
             bDelete = Btn(IconKind.Trash, delegate { return Theme.Red; });
+            bDelInfo = Btn(IconKind.Info, delegate { return Theme.Orange; });
             bSum = Btn(IconKind.Sigma, delegate { return Theme.Pink; }); bSum.Toggle = true;
             bLess = Btn(IconKind.Minus, delegate { return Theme.Purple; });
             bMore = Btn(IconKind.Plus, delegate { return Theme.Purple; });
@@ -127,7 +129,8 @@ namespace ScanKet
             bUp.Click += delegate { GoUp(); };
             bHome.Click += delegate { if (treeRoot != null) Navigate(treeRoot, true); };
             bRefresh.Click += delegate { if (scanner != null) scanner.Cancel = true; else Rescan(chart.Root); };
-            bDelete.Click += delegate { var n = Target(); if (n != null) DoRecycle(n, null); };
+            bDelete.Click += delegate { DeleteSelected(false); };
+            bDelInfo.Click += delegate { ShowDeleteInfo(); };
             bSum.Click += delegate { chart.Summarize = bSum.Checked; };
             bLess.Click += delegate { chart.SetDepth(chart.MaxDepth - 1); };
             bMore.Click += delegate { chart.SetDepth(chart.MaxDepth + 1); };
@@ -136,7 +139,7 @@ namespace ScanKet
             chart.Drill += delegate(FsNode n) { Navigate(n, true); };
             chart.CenterClicked += delegate { GoUp(); };
             chart.HoverChanged += delegate(FsNode n) { hoverNode = n; info.SetItem(n ?? chart.Selected); };
-            chart.SelectedChanged += delegate(FsNode n) { info.SetItem(n); };
+            chart.SelectedChanged += delegate(FsNode n) { info.SetItem(n); UpdateDeleteTip(); };
             chart.ContextRequested += delegate(FsNode n, Point p) { ShowMenu(n, chart, p, null); };
             chart.DepthChanged += delegate(int d) { UpdateButtons(); };
             info.RowClicked += delegate(FsNode n)
@@ -225,7 +228,8 @@ namespace ScanKet
             tips.SetToolTip(bUp, Lang.T("up"));
             tips.SetToolTip(bHome, Lang.T("home"));
             tips.SetToolTip(bRefresh, scanner != null ? Lang.T("stop") : Lang.T("refresh"));
-            tips.SetToolTip(bDelete, Lang.T("delete_tip"));
+            UpdateDeleteTip();
+            tips.SetToolTip(bDelInfo, Lang.T("del_info_tip"));
             tips.SetToolTip(bSum, Lang.T("summarize"));
             tips.SetToolTip(bLess, Lang.T("depth_less"));
             tips.SetToolTip(bMore, Lang.T("depth_more"));
@@ -269,7 +273,8 @@ namespace ScanKet
             int cw = W - cx - pad - (rightW > 0 ? rightW + pad : 0);
             int x = cx;
             // toolbar: 6 navigation + 3 view buttons on the left, 5 quick Windows buttons on the right; shrink when narrow
-            int tb = Math.Max(Theme.S(28), Math.Min(bs, (cw - 19 * gap) / 14));
+            // toolbar: 5 navigation + 3 view buttons, then (apart) delete + (i), and 5 quick Windows buttons on the right
+            int tb = Math.Max(Theme.S(28), Math.Min(bs, (int)((cw - 24 * gap) / 14.6f)));
             int ty0 = top + (bs - tb) / 2;
             // disk tools above the drive list, same size as the toolbar buttons
             int lx = pad;
@@ -278,11 +283,16 @@ namespace ScanKet
             int dTop = top + bs + gap;
             drives.SetBounds(pad, dTop, leftW, bottom - dTop - folderH - pad);
             bFolder.SetBounds(pad, bottom - folderH, leftW, folderH);
-            foreach (var b in new[] { bBack, bFwd, bUp, bHome, bRefresh, bDelete })
+            foreach (var b in new[] { bBack, bFwd, bUp, bHome, bRefresh })
             { b.SetBounds(x, ty0, tb, tb); x += tb + gap; }
             x += gap * 3;
             foreach (var b in new[] { bSum, bLess, bMore })
             { b.SetBounds(x, ty0, tb, tb); x += tb + gap; }
+            // the only destructive button stands apart, behind a divider, with its own (i)
+            x += gap * 2; delSepX = x; x += gap * 3;
+            bDelete.SetBounds(x, ty0, tb, tb); x += tb + gap / 2;
+            int iw = Math.Max(Theme.S(22), tb * 6 / 10);
+            bDelInfo.SetBounds(x, ty0, iw, tb);
             int qx = cx + cw - 5 * tb - 4 * gap;
             foreach (var b in new[] { bPc, bCleanMgr, bApps, bMgmt, bBin })
             { b.SetBounds(qx, ty0, tb, tb); qx += tb + gap; }
@@ -306,6 +316,9 @@ namespace ScanKet
         {
             var g = e.Graphics;
             Theme.Smooth(g);
+            if (delSepX > 0)
+                using (var pen = new Pen(Theme.A(Theme.Red, 110), Theme.Sf(1.5f)))
+                    g.DrawLine(pen, delSepX, bDelete.Top + Theme.S(6), delSepX, bDelete.Bottom - Theme.S(6));
             int headerH = Theme.S(64);
             var hr = new Rectangle(0, 0, ClientSize.Width, headerH);
             using (var b = new LinearGradientBrush(new Rectangle(0, 0, ClientSize.Width, headerH + 1), Theme.Bg2, Theme.Bg, LinearGradientMode.Vertical)) g.FillRectangle(b, hr);
@@ -537,6 +550,7 @@ namespace ScanKet
             bHome.Enabled = has && chart.Root != treeRoot;
             bRefresh.Enabled = !idle || chart.Root != null;
             bDelete.Enabled = has;
+            bDelInfo.Enabled = true;
             bLess.Enabled = chart.MaxDepth > 2;
             bMore.Enabled = chart.MaxDepth < 12;
         }
@@ -627,6 +641,33 @@ namespace ScanKet
             return it;
         }
 
+        /// <summary>Item the delete button / Del key works on: only what the user selected on the chart or in the list.</summary>
+        FsNode DeleteTarget()
+        {
+            var n = chart.Selected;
+            if (n == null || n.IsGroup || n.Parent == null || FileOps.IsProtected(n.FullPath)) return null;
+            return n;
+        }
+
+        void DeleteSelected(bool forever)
+        {
+            if (scanner != null) return;
+            var n = DeleteTarget();
+            if (n == null) { NeonDialog.Info(this, Lang.T("del_info_title"), Lang.T("del_none"), Theme.Orange); return; }
+            if (forever ? FileOps.DeleteForever(n, this) : FileOps.Recycle(n, this)) RemoveNode(n);
+        }
+
+        void UpdateDeleteTip()
+        {
+            var n = DeleteTarget();
+            tips.SetToolTip(bDelete, n != null ? Lang.F("del_tip_sel", n.Name, Theme.Size(n.Size)) : Lang.T("del_tip_none"));
+        }
+
+        void ShowDeleteInfo()
+        {
+            NeonDialog.InfoLink(this, Lang.T("del_info_title"), Lang.F("del_info_text", DeleteLog.FilePath), Theme.Orange,
+                Lang.T("del_open_log"), null, delegate { DeleteLog.Open(this); });
+        }
         void DoRecycle(FsNode n, Action<FsNode> gone)
         {
             if (scanner != null) return;
@@ -813,13 +854,10 @@ namespace ScanKet
                 case Keys.Alt | Keys.Left: GoBack(); return true;
                 case Keys.Alt | Keys.Right: GoForward(); return true;
                 case Keys.Home: if (treeRoot != null) Navigate(treeRoot, true); return true;
-                case Keys.Delete: { var n = Target(); if (n != null && !n.IsGroup) DoRecycle(n, null); return true; }
-                case Keys.Shift | Keys.Delete:
-                    {
-                        var n = Target();
-                        if (n != null && !n.IsGroup && scanner == null && FileOps.DeleteForever(n, this)) RemoveNode(n);
-                        return true;
-                    }
+                // Del / Shift+Del act only on the item the user explicitly selected (never on what the mouse happens to hover)
+                // and always go through the detailed confirmation where "Cancel" is the default button
+                case Keys.Delete: DeleteSelected(false); return true;
+                case Keys.Shift | Keys.Delete: DeleteSelected(true); return true;
                 case Keys.Add: case Keys.Oemplus: chart.SetDepth(chart.MaxDepth + 1); return true;
                 case Keys.Subtract: case Keys.OemMinus: chart.SetDepth(chart.MaxDepth - 1); return true;
                 case Keys.Control | Keys.O: ChooseFolder(); return true;

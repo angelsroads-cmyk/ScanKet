@@ -88,7 +88,10 @@ namespace ScanKet
             int bottom = supTop + supH + Theme.S(16);
             bOk.SetBounds(W - Pad - Theme.S(124), bottom, Theme.S(124), Theme.S(38));
             ClientSize = new Size(W, bottom + Theme.S(38) + Theme.S(18));
-            Controls.AddRange(new Control[] { mail, addr, bCopy, spasibo, bOk });
+            var bHistory = new NeonButton { Text = Lang.T("ver_history"), Icon = IconKind.Refresh, Accent = Theme.Cyan };
+            bHistory.SetBounds(Pad, bottom, Theme.S(230), Theme.S(38));
+            bHistory.Click += delegate { using (var f = new ChangelogForm()) f.ShowDialog(this); };
+            Controls.AddRange(new Control[] { mail, addr, bCopy, spasibo, bHistory, bOk });
             AcceptButton = bOk; CancelButton = bOk;
         }
 

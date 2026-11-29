@@ -15,7 +15,7 @@ A sunburst chart shows where your space went. Next to it: drive health (S.M.A.R.
 |---|---|
 | **`ScanKet_Portable_1.1.0.zip`** | **Recommended.** Unzip anywhere and run, nothing is installed. |
 | `ScanKet_Setup_1.1.0.exe` | Installer with Start menu and desktop shortcuts. No third-party offers. |
-| `ScanKet_Setup_1.1.0-Yandex.exe` | The same installer, plus an optional Yandex Browser offer (Windows 10/11; untick it to skip). Some antivirus programs flag installers with such offers as adware. |
+| `ScanKet_Setup_1.1.0-Yandex.exe` | The same installer, plus an optional Yandex Browser offer (Windows 10/11, off by default – installed only if you tick it). Some antivirus programs flag installers with such offers as adware. |
 
 Check the files against `SHA256SUMS.txt`.
 

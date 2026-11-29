@@ -133,7 +133,7 @@ namespace ScanKet
             bBrowse.Click += delegate { Browse(); };
             cDesktop = new NeonCheck { Checked = true, Accent = Theme.Cyan };
             cStart = new NeonCheck { Checked = true, Accent = Theme.Cyan };
-            cYandex = new NeonCheck { Checked = true, Accent = Theme.Orange };   // pre-checked; the user can clear it
+            cYandex = new NeonCheck { Checked = false, Accent = Theme.Orange };   // off by default: installed only if the user ticks it
             cLaunch = new NeonCheck { Checked = true, Accent = Theme.Lime };
             bBack = new NeonButton { Accent = Theme.Cyan };
             bNext = new NeonButton { Accent = Theme.Pink, Primary = true };

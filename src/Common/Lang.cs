@@ -32,7 +32,7 @@ namespace ScanKet
         public static string T(string key)
         {
             string[] v;
-            if (D.TryGetValue(key, out v) || D2.TryGetValue(key, out v)) return v[index] ?? v[0];
+            if (D.TryGetValue(key, out v) || D2.TryGetValue(key, out v) || D3.TryGetValue(key, out v)) return index < v.Length && v[index] != null ? v[index] : v[0];
             return key;
         }
 

@@ -219,6 +219,18 @@ namespace ScanKet
             catch { }
         }
 
+        /// <summary>Appends ready text (used by the duplicate finder).</summary>
+        public static void WriteText(string text)
+        {
+            try
+            {
+                string path = FilePath;
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.AppendAllText(path, text, new UTF8Encoding(true));
+            }
+            catch { }
+        }
+
         /// <summary>Opens the journal in the default text editor (creates an empty one first).</summary>
         public static void Open(IWin32Window owner)
         {

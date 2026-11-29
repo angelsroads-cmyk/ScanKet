@@ -1,4 +1,4 @@
-// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -17,7 +17,7 @@ namespace ScanKet
         readonly List<NeonCheck> checks = new List<NeonCheck>();
         readonly Dictionary<string, NeonCheck> regChecks = new Dictionary<string, NeonCheck>();
         readonly ListView list;
-        readonly NeonButton bAnalyze, bClean, bAdmin, bAll, bNone;
+        readonly NeonButton bAnalyze, bClean, bAdmin, bAll, bNone, bHistory;
         readonly ToolTip tips = new ToolTip();
         Thread worker;
         volatile bool cancel;
@@ -85,6 +85,8 @@ namespace ScanKet
             bAnalyze.Click += delegate { StartAnalyze(); };
             bClean.Click += delegate { StartClean(); };
             bAdmin.Click += delegate { if (RestartRequested != null) RestartRequested(); };
+            bHistory = Btn(IconKind.History, Theme.Cyan, Lang.T("history"));
+            bHistory.Click += delegate { ShowHistory(); };
             bAll.Click += delegate { foreach (var c in checks) if (c.Enabled) c.Checked = true; };
             bNone.Click += delegate { foreach (var c in checks) c.Checked = false; };
 
@@ -282,6 +284,10 @@ namespace ScanKet
                     if (regs.Count > 0) m += "  ·  " + Lang.F("c_result_reg", regFixed);
                     SetMessage(m, err != null ? Theme.Orange : Theme.Lime);
                     lastBackup = backup;
+                    var names = new List<string>();
+                    foreach (var t in files) names.Add(t.Title);
+                    History.Add("clean", "clean", "freed", History.N(freed), "files", History.N(del), "skipped", History.N(skip),
+                        "reg", History.N(regFixed), "backup", backup ?? "", "groups", string.Join(", ", names.ToArray()), "cancel", cancel ? "1" : "0");
                     if (err != null) NeonDialog.Info(this, Lang.T("c_title"), err, Theme.Orange);
                     else if (backup != null && regFixed > 0) NeonDialog.Info(this, Lang.T("c_title"), Lang.F("c_backup_done", backup), Theme.Lime);
                 };
@@ -289,6 +295,20 @@ namespace ScanKet
         }
 
         string lastBackup;
+
+        void ShowHistory()
+        {
+            var cols = new List<HistCol>
+            {
+                new HistCol(Lang.T("hist_freed"), 120, true, delegate(HistRec r, HistRec p) { return Theme.Size(Math.Max(0, r.L("freed"))) + (r["cancel"] == "1" ? "  ✕" : ""); }),
+                new HistCol(Lang.T("hist_files"), 110, true, delegate(HistRec r, HistRec p) { return Theme.Count(Math.Max(0, r.L("files"))); }),
+                new HistCol(Lang.T("hist_skipped"), 110, true, delegate(HistRec r, HistRec p) { return Theme.Count(Math.Max(0, r.L("skipped"))); }),
+                new HistCol(Lang.T("c_g_reg"), 90, true, delegate(HistRec r, HistRec p) { return Theme.Count(Math.Max(0, r.L("reg"))); }),
+                new HistCol(Lang.T("hist_what"), 300, false, delegate(HistRec r, HistRec p) { return r["groups"]; }),
+                new HistCol(Lang.T("hist_backup"), 260, false, delegate(HistRec r, HistRec p) { return r["backup"]; })
+            };
+            using (var f = new HistoryForm(Lang.T("c_title") + " – " + Lang.T("history"), "clean", cols)) f.ShowDialog(this);
+        }
 
         void Run(Func<MethodInvoker> work)
         {
@@ -345,7 +365,8 @@ namespace ScanKet
             int bw = Theme.S(190);
             bClean.SetBounds(W - pad - bw, H - pad - bh, bw, bh);
             bAnalyze.SetBounds(bClean.Left - gap - bw, H - pad - bh, bw, bh);
-            bAdmin.SetBounds(W - pad - Theme.S(250), Theme.S(10), Theme.S(250), Theme.S(38));
+            bHistory.SetBounds(W - pad - Theme.S(150), Theme.S(10), Theme.S(150), Theme.S(38));
+            bAdmin.SetBounds(bHistory.Left - Theme.S(8) - Theme.S(250), Theme.S(10), Theme.S(250), Theme.S(38));
             int ly = Top0 + SumH + Theme.S(12);
             list.SetBounds(x, ly, w, Math.Max(Theme.S(80), H - ly - pad - bh - gap - Theme.S(30)));
             NeonList.Fit(list, 1);

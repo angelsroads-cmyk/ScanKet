@@ -410,7 +410,7 @@ namespace ScanKet
     public enum IconKind
     {
         None, Back, Forward, Up, Home, Refresh, Stop, Trash, Sigma, Minus, Plus, Folder, Globe, Shield, Info,
-        Hdd, Usb, Cd, Net, Ram, Close, Check, Computer, Apps, Gear, Bin, Sun, Moon, Pulse, Broom, Defrag, Bolt, DiskClean, Speed, Heart
+        Hdd, Usb, Cd, Net, Ram, Close, Check, Computer, Apps, Gear, Bin, Sun, Moon, Pulse, Broom, Defrag, Bolt, DiskClean, Speed, Heart, History, Twins
     }
 
     /// <summary>Simple vector icons drawn with neon strokes (no image files needed).</summary>
@@ -534,6 +534,17 @@ namespace ScanKet
                         path.StartFigure(); path.AddLine(cx + 4.6f * u, cy - 1.2f * u, cx + 3.4f * u, cy - 0.4f * u);
                         path.StartFigure(); path.AddLine(cx, cy + 1.5f * u, cx + 4 * u, cy - 2.5f * u);
                         path.StartFigure(); path.AddEllipse(cx - 1.2f * u, cy + 0.3f * u, 2.4f * u, 2.4f * u); break;
+                    case IconKind.History:
+                        // clock with a "back in time" arrow
+                        path.AddArc(cx - 7 * u, cy - 7 * u, 14 * u, 14 * u, 200, 300);
+                        path.StartFigure(); path.AddLines(new[] { P(cx - 8.2f * u, cy - 5.5f * u), P(cx - 6.4f * u, cy - 2.2f * u), P(cx - 3.2f * u, cy - 4.2f * u) });
+                        path.StartFigure(); path.AddLines(new[] { P(cx, cy - 4 * u), P(cx, cy), P(cx + 3 * u, cy + 2 * u) }); break;
+                    case IconKind.Twins:
+                        // two identical sheets, the back one offset
+                        path.AddRectangle(new RectangleF(cx - 7 * u, cy - 7.5f * u, 9 * u, 11 * u));
+                        path.StartFigure(); path.AddRectangle(new RectangleF(cx - 2 * u, cy - 3.5f * u, 9 * u, 11 * u));
+                        path.StartFigure(); path.AddLine(cx, cy, cx + 5 * u, cy);
+                        path.StartFigure(); path.AddLine(cx, cy + 3 * u, cx + 5 * u, cy + 3 * u); break;
                     case IconKind.Heart:
                         path.AddBezier(P(cx, cy + 6.5f * u), P(cx - 9 * u, cy), P(cx - 6 * u, cy - 8 * u), P(cx, cy - 3.5f * u));
                         path.AddBezier(P(cx, cy - 3.5f * u), P(cx + 6 * u, cy - 8 * u), P(cx + 9 * u, cy), P(cx, cy + 6.5f * u));

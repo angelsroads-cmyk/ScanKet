@@ -302,6 +302,32 @@ namespace ScanKet
             }
         }
 
+        /// <summary>Risky confirmation: "Cancel" is the default button; with checkText the action button stays disabled
+        /// until the user ticks the box.</summary>
+        public static bool ConfirmCheck(IWin32Window owner, string title, string text, Color accent, string checkText, string yesText)
+        {
+            using (var d = new NeonDialog(title, text, accent, false, null))
+            {
+                if (checkText != null) d.ClientSize = new Size(d.ClientSize.Width, d.ClientSize.Height + Theme.S(44));
+                var yes = d.AddButton(yesText, DialogResult.Yes, false, 0, 2);
+                yes.Accent = accent;
+                var no = d.AddButton(Lang.T("cancel"), DialogResult.No, true, 1, 2);
+                no.Accent = Theme.Cyan;
+                if (checkText != null)
+                {
+                    var c = new NeonCheck { Text = checkText, Accent = accent, BackColor = Color.Transparent };
+                    c.SetBounds(Theme.S(24), yes.Top - Theme.S(46), d.ClientSize.Width - Theme.S(48), Theme.S(30));
+                    yes.Enabled = false;
+                    c.CheckedChanged += delegate { yes.Enabled = c.Checked; };
+                    d.Controls.Add(c);
+                }
+                d.AcceptButton = no; d.CancelButton = no;   // Enter / Esc = Cancel
+                Prepare(d, owner);
+                d.Shown += delegate { no.Focus(); };
+                return d.ShowDialog(owner) == DialogResult.Yes;
+            }
+        }
+
         public static bool Confirm(IWin32Window owner, string title, string text, Color accent)
         {
             using (var d = new NeonDialog(title, text, accent, false, null))

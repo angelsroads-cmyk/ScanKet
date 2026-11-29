@@ -13,8 +13,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCompany("Igor Ketov")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Igor Ketov. All rights reserved.")]
 [assembly: System.Reflection.AssemblyTrademark("ScanKet")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
 
 namespace ScanKet
 {
@@ -62,7 +62,7 @@ namespace ScanKet
 
     static class Program
     {
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
         public const string Email = "angelsroads@gmail.com";
         public const string BtcAddress = "1CJxmubVycbZM7AofLgFz6E7oCiKajqhg5";
         public const string SpasiboUrl = "https://spasibomir.ru/pay/35492";

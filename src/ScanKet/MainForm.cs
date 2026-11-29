@@ -18,7 +18,7 @@ namespace ScanKet
         readonly NeonButton bBack, bFwd, bUp, bHome, bRefresh, bDelete, bDelInfo, bSum, bLess, bMore;
         int delSepX = -1;
         readonly NeonButton bPc, bCleanMgr, bApps, bMgmt, bBin;
-        readonly NeonButton bHealth, bPerf, bClean, bOptimize;
+        readonly NeonButton bHealth, bPerf, bClean, bOptimize, bDupes;
         /// <summary>Accent of every themed control, re-read after a day/night switch.</summary>
         readonly List<KeyValuePair<Control, Func<Color>>> accents = new List<KeyValuePair<Control, Func<Color>>>();
         readonly bool isAdmin;
@@ -83,6 +83,7 @@ namespace ScanKet
             bPerf = Btn(IconKind.Speed, delegate { return Theme.Yellow; });
             bClean = Btn(IconKind.Broom, delegate { return Theme.Cyan; });
             bOptimize = Btn(IconKind.Defrag, delegate { return Theme.Orange; });
+            bDupes = Btn(IconKind.Twins, delegate { return Theme.Lime; });
             bFolder = Btn(IconKind.Folder, delegate { return Theme.Pink; });
             bFolder.Primary = true;
 
@@ -118,6 +119,7 @@ namespace ScanKet
             bPerf.Click += delegate { ShowPerf(CurrentDrive()); };
             bClean.Click += delegate { ShowCleaner(); };
             bOptimize.Click += delegate { ShowOptimizer(CurrentDrive()); };
+            bDupes.Click += delegate { ShowDupes(chart.Root != null ? chart.Root.FullPath : null); };
             drives.DriveContext += delegate(string p, Point pt) { ShowDriveMenu(p, pt); };
             bAbout.Click += delegate
             {
@@ -243,6 +245,7 @@ namespace ScanKet
             tips.SetToolTip(bPerf, Lang.T("perf"));
             tips.SetToolTip(bClean, Lang.T("clean"));
             tips.SetToolTip(bOptimize, Lang.T("optimize"));
+            tips.SetToolTip(bDupes, Lang.T("dupes_tip"));
             bFolder.Text = Lang.T("choose_folder");
             tSize.Title = Lang.T("size");
             tFiles.Title = Lang.T("files");
@@ -278,7 +281,7 @@ namespace ScanKet
             int ty0 = top + (bs - tb) / 2;
             // disk tools above the drive list, same size as the toolbar buttons
             int lx = pad;
-            foreach (var b in new[] { bHealth, bPerf, bClean, bOptimize })
+            foreach (var b in new[] { bHealth, bPerf, bClean, bOptimize, bDupes })
             { b.SetBounds(lx, ty0, tb, tb); lx += tb + gap; }
             int dTop = top + bs + gap;
             drives.SetBounds(pad, dTop, leftW, bottom - dTop - folderH - pad);
@@ -621,6 +624,7 @@ namespace ScanKet
                 Add(m, Lang.T("m_rescan"), "F5", delegate { Rescan(n); });
                 Add(m, Lang.T("m_largest"), null, delegate { ShowList(n); });
                 Add(m, Lang.T("m_types"), null, delegate { ShowTypes(n); });
+                Add(m, Lang.T("m_dupes"), null, delegate { ShowDupes(n.FullPath); });
                 Add(m, Lang.T("m_export"), null, delegate { FileOps.ExportCsv(n, this); });
             }
             else if (!dir)
@@ -779,6 +783,12 @@ namespace ScanKet
             }
         }
 
+        void ShowDupes(string folder)
+        {
+            using (var f = new DupForm(folder)) f.ShowDialog(this);
+            if (treeRoot != null) status.Set(Lang.T("refresh_hint"), null);
+        }
+
         void ShowPerf(string letter)
         {
             using (var f = new PerfForm(letter)) f.ShowDialog(this);
@@ -901,6 +911,11 @@ namespace ScanKet
             {
                 string letter = startPath.Length > 6 ? startPath.Substring(6) : null;
                 BeginInvoke((MethodInvoker)delegate { ShowPerf(letter); });
+            }
+            else if (startPath.StartsWith("/dupes", StringComparison.OrdinalIgnoreCase))
+            {
+                string folder = startPath.Length > 7 ? startPath.Substring(7).Trim('"') : null;
+                BeginInvoke((MethodInvoker)delegate { ShowDupes(folder); });
             }
             else if (startPath.Equals("/about", StringComparison.OrdinalIgnoreCase))
                 BeginInvoke((MethodInvoker)delegate { using (var f = new AboutForm()) f.ShowDialog(this); });

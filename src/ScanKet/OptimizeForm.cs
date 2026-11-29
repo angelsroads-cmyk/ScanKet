@@ -29,6 +29,7 @@ namespace ScanKet
         readonly List<Rectangle> tabRects = new List<Rectangle>();
         int hoverTab = -1;
         readonly ToolTip tips = new ToolTip();
+        readonly NeonButton bHistory;
         readonly NeonButton bRefresh, bAdmin, bAnalyze, bDefrag, bSelected, bStop, bTrimNow, bApply, bRecommended, bRestore;
         readonly ListView fragList;
         readonly List<NeonCheck> checks = new List<NeonCheck>();
@@ -84,6 +85,8 @@ namespace ScanKet
 
             bRefresh.Click += delegate { if (!Busy) LoadDrives(); };
             bAdmin.Click += delegate { if (RestartRequested != null) RestartRequested(); };
+            bHistory = Btn(IconKind.History, Theme.Cyan, Lang.T("history"));
+            bHistory.Click += delegate { ShowHistory(); };
             bAnalyze.Click += delegate { StartAnalyze(); };
             bDefrag.Click += delegate { StartDefrag(false); };
             bSelected.Click += delegate { StartDefrag(true); };
@@ -266,6 +269,8 @@ namespace ScanKet
             engine.Cancel = false;
             SetMessage(Lang.T("o_working"), Theme.Orange);
             var eng = engine;
+            double before = eng.FragPercent;
+            string droot = d.Root.TrimEnd('\\');
             Run(delegate
             {
                 eng.Defragment(files);
@@ -273,6 +278,8 @@ namespace ScanKet
                 {
                     string m = Lang.F("o_done_fmt", Theme.Count(eng.Moved), Theme.Count(files.Count), Theme.Count(eng.Failed));
                     if (eng.Cancel) m = Lang.T("cancelled") + "  ·  " + m;
+                    History.Add("optimize", droot, "drive", droot, "kind", "HDD", "action", "defrag", "files", History.N(files.Count),
+                        "moved", History.N(eng.Moved), "failed", History.N(eng.Failed), "before", History.N(before), "cancel", eng.Cancel ? "1" : "0");
                     SetMessage(m, eng.Failed > 0 ? Theme.Orange : Theme.Lime);
                     FillList();
                 };
@@ -338,7 +345,11 @@ namespace ScanKet
                 string o;
                 // "defrag X: /L" = ReTrim only: tells the SSD which blocks are free, moves no data
                 int rc = Shell.Run(Shell.Sys("defrag.exe"), root + " /L", 30 * 60 * 1000, out o);
-                return delegate { SetMessage(rc == 0 ? Lang.F("o_trim_ok", root) : Lang.T("o_trim_fail") + " (" + rc + ")", rc == 0 ? Theme.Lime : Theme.Red); };
+                return delegate
+                {
+                    History.Add("optimize", root, "drive", root, "kind", "SSD", "action", "trim", "ok", rc == 0 ? "1" : "0", "code", History.N(rc));
+                    SetMessage(rc == 0 ? Lang.F("o_trim_ok", root) : Lang.T("o_trim_fail") + " (" + rc + ")", rc == 0 ? Theme.Lime : Theme.Red);
+                };
             });
         }
 
@@ -359,6 +370,15 @@ namespace ScanKet
                 t.Current = t.Read();
                 c.Checked = t.Current;
             }
+            if (changed > 0 || errors.Count > 0)
+            {
+                var d0 = Cur;
+                var states = new List<string>();
+                foreach (var c in checks) { var t = (SsdTweak)c.Tag; states.Add(t.Title + ": " + (t.Current ? "✓" : "✕")); }
+                string dr = d0 != null ? d0.Root.TrimEnd('\\') : "";
+                History.Add("optimize", dr, "drive", dr, "kind", "SSD", "action", want != null ? "restore" : "tweaks", "changed", History.N(changed),
+                    "errors", string.Join("; ", errors.ToArray()), "state", string.Join(", ", states.ToArray()));
+            }
             if (errors.Count > 0) SetMessage(string.Join("  ·  ", errors.ToArray()), Theme.Red);
             else SetMessage(changed > 0 ? Lang.F("o_applied", changed) : Lang.T("o_nothing"), changed > 0 ? Theme.Lime : Theme.TextDim);
             Invalidate();
@@ -374,6 +394,27 @@ namespace ScanKet
             }
             if (want.Count == 0) { SetMessage(Lang.T("o_nothing"), Theme.TextDim); return; }
             ApplyTweaks(want);
+        }
+
+        void ShowHistory()
+        {
+            var cols = new List<HistCol>
+            {
+                new HistCol(Lang.T("hist_disk"), 110, false, delegate(HistRec r, HistRec p) { return r["drive"] + "  " + r["kind"]; }),
+                new HistCol(Lang.T("hist_action"), 190, false, delegate(HistRec r, HistRec p) { return Lang.T("hist_act_" + r["action"]); }),
+                new HistCol(Lang.T("hist_results"), 560, false, delegate(HistRec r, HistRec p)
+                {
+                    switch (r["action"])
+                    {
+                        case "defrag":
+                            return Lang.F("hist_defrag_res", Theme.Count(Math.Max(0, r.L("moved"))), Theme.Count(Math.Max(0, r.L("files"))), Theme.Count(Math.Max(0, r.L("failed"))),
+                                r.D("before") >= 0 ? r.D("before").ToString("0.0") : "?") + (r["cancel"] == "1" ? "  ·  " + Lang.T("cancelled") : "");
+                        case "trim": return r["ok"] == "1" ? Lang.T("hist_ok") : Lang.T("o_trim_fail") + " (" + r["code"] + ")";
+                        default: return Lang.F("hist_tweaks_res", r["changed"]) + "  ·  " + r["state"] + (r["errors"].Length > 0 ? "  ·  " + r["errors"] : "");
+                    }
+                })
+            };
+            using (var f = new HistoryForm(Lang.T("o_title") + " – " + Lang.T("history"), "optimize", cols)) f.ShowDialog(this);
         }
 
         // ---------------- layout ----------------
@@ -409,7 +450,9 @@ namespace ScanKet
             int W = ClientSize.Width, H = ClientSize.Height, bs = Theme.S(38), bh = Theme.S(40), gap = Theme.S(8);
             bRefresh.SetBounds(W - pad - bs, Theme.S(10), bs, bs);
             int aw = Theme.S(250);
-            bAdmin.SetBounds(bRefresh.Left - gap - aw, Theme.S(10), aw, bs);
+            int hw = Theme.S(150);
+            bHistory.SetBounds(bRefresh.Left - gap - hw, Theme.S(10), hw, bs);
+            bAdmin.SetBounds(bHistory.Left - gap - aw, Theme.S(10), aw, bs);
 
             // HDD
             int y = BodyTop + Theme.S(212);

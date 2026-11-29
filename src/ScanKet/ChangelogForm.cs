@@ -98,6 +98,61 @@ namespace ScanKet
         {
             new Entry
             {
+                Version = "1.2.0", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "Duplicate finder (button next to Drive optimization): exact comparison by size, content hash and – before anything is removed – byte by byte.",
+                            "Поиск дубликатов (кнопка рядом с «Оптимизацией дисков»): точное сравнение по размеру, хэшу содержимого и – перед удалением – побайтно.",
+                            "重复文件查找（“磁盘优化”旁的按钮）：按大小、内容哈希精确比较，删除前再逐字节核对。",
+                            "Buscador de duplicados (botón junto a Optimizar unidades): comparación exacta por tamaño, hash del contenido y, antes de eliminar, byte a byte.",
+                            "Ricerca duplicati (pulsante accanto a Ottimizza unità): confronto esatto per dimensione, hash del contenuto e, prima di rimuovere, byte per byte.",
+                            "Recherche de doublons (bouton à côté d'Optimiser les lecteurs) : comparaison exacte par taille, hash du contenu et, avant suppression, octet par octet.",
+                            "Duplikatsuche (Schaltfläche neben „Laufwerke optimieren“): exakter Vergleich nach Größe, Inhalts-Hash und – vor dem Entfernen – Byte für Byte.",
+                            "중복 파일 찾기(드라이브 최적화 옆 버튼): 크기, 내용 해시로 정확히 비교하고 삭제 전에는 바이트 단위로 확인합니다." },
+                    new[] { "Duplicates: reference folders that are never touched, rules for which copy stays (newest, oldest, shortest path, folder order), filters by file type and size, sorting, choice of groups for mass actions; at least one copy of every group always stays.",
+                            "Дубликаты: эталонные папки, которые никогда не трогаются, правила выбора остающейся копии (новая, старая, короткий путь, порядок папок), фильтры по типу и размеру, сортировка, выбор групп для массовых действий; в каждой группе всегда остаётся хотя бы одна копия.",
+                            "重复项：永不改动的参考文件夹、保留副本规则（最新、最旧、最短路径、文件夹顺序）、按类型和大小筛选、排序、选择批量操作的组；每组始终至少保留一个副本。",
+                            "Duplicados: carpetas de referencia intocables, reglas para la copia que se queda (más reciente, más antigua, ruta más corta, orden de carpetas), filtros por tipo y tamaño, orden, elección de grupos; siempre queda al menos una copia por grupo.",
+                            "Duplicati: cartelle di riferimento mai toccate, regole per la copia che resta (più recente, più vecchia, percorso più breve, ordine cartelle), filtri per tipo e dimensione, ordinamento, scelta dei gruppi; in ogni gruppo resta sempre almeno una copia.",
+                            "Doublons : dossiers de référence jamais touchés, règles pour la copie conservée (plus récente, plus ancienne, chemin le plus court, ordre des dossiers), filtres par type et taille, tri, choix des groupes ; au moins une copie reste toujours par groupe.",
+                            "Duplikate: Referenzordner, die nie angetastet werden, Regeln für die bleibende Kopie (neueste, älteste, kürzester Pfad, Ordnerreihenfolge), Filter nach Typ und Größe, Sortierung, Auswahl der Gruppen; in jeder Gruppe bleibt immer mindestens eine Kopie.",
+                            "중복: 절대 건드리지 않는 기준 폴더, 남길 사본 규칙(최신, 가장 오래된 것, 짧은 경로, 폴더 순서), 형식·크기 필터, 정렬, 일괄 작업 그룹 선택; 각 그룹에는 항상 사본 하나 이상이 남습니다." },
+                    new[] { "Removing duplicates: to the Recycle Bin (default), to a quarantine folder on the same drive, or permanently with an extra confirmation; a journal of every operation and undo.",
+                            "Удаление дубликатов: в корзину (по умолчанию), в карантин на том же диске или навсегда с дополнительным подтверждением; журнал каждой операции и отмена.",
+                            "删除重复项：移到回收站（默认）、移到同一驱动器的隔离区，或经额外确认后永久删除；每次操作都有日志并可撤消。",
+                            "Eliminar duplicados: a la papelera (por defecto), a una cuarentena en la misma unidad o para siempre con confirmación adicional; registro de cada operación y deshacer.",
+                            "Rimozione duplicati: nel Cestino (predefinito), in quarantena sulla stessa unità o per sempre con conferma aggiuntiva; registro di ogni operazione e annullamento.",
+                            "Suppression des doublons : vers la corbeille (par défaut), en quarantaine sur le même lecteur ou définitivement avec confirmation supplémentaire ; journal de chaque opération et annulation.",
+                            "Entfernen von Duplikaten: in den Papierkorb (Standard), in eine Quarantäne auf demselben Laufwerk oder endgültig mit zusätzlicher Bestätigung; Protokoll jedes Vorgangs und Rückgängig.",
+                            "중복 삭제: 휴지통(기본), 같은 드라이브의 격리 폴더, 또는 추가 확인 후 영구 삭제; 모든 작업 기록과 실행 취소." },
+                    new[] { "History in Drive health, Drive performance, Cleanup and Drive optimization.",
+                            "История в разделах «Состояние дисков», «Производительность дисков», «Очистка» и «Оптимизация дисков».",
+                            "“磁盘状态”“磁盘性能”“清理”和“磁盘优化”新增历史记录。",
+                            "Historial en Salud de unidades, Rendimiento, Limpieza y Optimización.",
+                            "Cronologia in Stato unità, Prestazioni, Pulizia e Ottimizzazione.",
+                            "Historique dans Santé des lecteurs, Performances, Nettoyage et Optimisation.",
+                            "Verlauf in Laufwerkszustand, Laufwerksleistung, Bereinigung und Optimierung.",
+                            "드라이브 상태, 드라이브 성능, 정리, 드라이브 최적화에 기록이 추가되었습니다." },
+                    new[] { "Drive health shows what changed since the last check: media errors, bad sectors (SATA), wear and data written; growing errors are highlighted in red.",
+                            "«Состояние дисков» показывает, что изменилось с прошлой проверки: ошибки носителя, плохие секторы (SATA), износ и объём записи; рост ошибок выделяется красным.",
+                            "“磁盘状态”显示自上次检查以来的变化：介质错误、坏扇区（SATA）、磨损和写入量；错误增加会以红色突出显示。",
+                            "Salud de unidades muestra qué cambió desde la última comprobación: errores de medio, sectores dañados (SATA), desgaste y datos escritos; el aumento de errores se resalta en rojo.",
+                            "Stato unità mostra cosa è cambiato dall'ultimo controllo: errori del supporto, settori danneggiati (SATA), usura e dati scritti; l'aumento degli errori è evidenziato in rosso.",
+                            "Santé des lecteurs montre ce qui a changé depuis la dernière vérification : erreurs du support, secteurs défectueux (SATA), usure et données écrites ; la hausse des erreurs est surlignée en rouge.",
+                            "Der Laufwerkszustand zeigt, was sich seit der letzten Prüfung geändert hat: Medienfehler, defekte Sektoren (SATA), Verschleiß und geschriebene Daten; steigende Fehler werden rot hervorgehoben.",
+                            "드라이브 상태에서 지난 검사 이후 변화(매체 오류, 불량 섹터(SATA), 마모, 쓰기량)를 보여 주며, 오류 증가는 빨간색으로 강조합니다." },
+                    new[] { "In the -Yandex installer the Yandex Browser offer is now off by default: the browser is installed only if you tick it yourself.",
+                            "В инсталляторе -Yandex предложение Яндекс Браузера теперь выключено по умолчанию: браузер установится, только если вы сами поставите галочку.",
+                            "在 -Yandex 安装程序中，Yandex 浏览器推荐现在默认关闭：只有您自己勾选才会安装。",
+                            "En el instalador -Yandex la oferta de Yandex Browser ahora está desactivada por defecto: solo se instala si marca la casilla.",
+                            "Nel programma di installazione -Yandex l'offerta di Yandex Browser ora è disattivata per impostazione predefinita: viene installato solo se metti tu la spunta.",
+                            "Dans le programme d'installation -Yandex, l'offre Yandex Browser est désormais décochée par défaut : le navigateur n'est installé que si vous cochez la case.",
+                            "Im -Yandex-Installer ist das Yandex-Browser-Angebot jetzt standardmäßig aus: Der Browser wird nur installiert, wenn Sie selbst den Haken setzen.",
+                            "-Yandex 설치 프로그램에서 Yandex 브라우저 제안이 이제 기본적으로 꺼져 있습니다. 직접 선택해야만 설치됩니다." }
+                }
+            },
+            new Entry
+            {
                 Version = "1.1.0", Date = "2026-11-29",
                 Items = new[]
                 {

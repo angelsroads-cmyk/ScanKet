@@ -25,7 +25,7 @@ namespace ScanKet
         int current, hoverTab = -1;
         readonly string wantLetter;
         readonly List<Rectangle> tabRects = new List<Rectangle>();
-        readonly NeonButton bCount, bSize, bTime, bProfile, bUnit, bMode, bAll, bCopy;
+        readonly NeonButton bCount, bSize, bTime, bProfile, bUnit, bMode, bAll, bCopy, bHistory;
         readonly List<NeonButton> bTests = new List<NeonButton>();
         readonly ToolTip tips = new ToolTip();
         readonly System.Windows.Forms.Timer anim = new System.Windows.Forms.Timer { Interval = 60 };
@@ -78,7 +78,9 @@ namespace ScanKet
             bAll.Click += delegate { if (worker != null) cancel = true; else Start(-1); };
             bCopy = new NeonButton { Text = Lang.T("p_copy"), Accent = Theme.Cyan, Icon = IconKind.Check };
             bCopy.Click += delegate { NeonDialog.CopyText(this, Lang.T("perf_title"), Report()); };
-            Controls.AddRange(new Control[] { bAll, bCopy });
+            bHistory = new NeonButton { Text = Lang.T("history"), Accent = Theme.Cyan, Icon = IconKind.History };
+            bHistory.Click += delegate { ShowHistory(); };
+            Controls.AddRange(new Control[] { bAll, bCopy, bHistory });
             anim.Tick += delegate { phase += 0.15f; InvalidateGrid(); };
             BuildTests();
             UpdateTexts();
@@ -280,6 +282,7 @@ namespace ScanKet
                 anim.Stop();
                 runTest = -1; runCol = -1; progress = -1;
                 state = error != null ? Lang.F("p_error", error) : cancel ? Lang.T("p_stopped") : Lang.T("p_done");
+                if (error == null && !cancel) SaveHistory(root, size, count, secs, md, list);
                 UpdateTexts();
                 Invalidate();
                 if (closeWhenDone) Close();
@@ -332,6 +335,39 @@ namespace ScanKet
             return sb.ToString();
         }
 
+        // ---------------- history ----------------
+        void SaveHistory(string root, long size, int count, int secs, int md, BenchTest[] list)
+        {
+            if (list != tests) return;
+            var kv = new List<string>();
+            DriveEntry d = null;
+            foreach (var x in drives ?? new List<DriveEntry>()) if (x.Root == root) d = x;
+            kv.AddRange(new[] { "drive", root.TrimEnd('\\'), "kind", d != null ? OptimizeForm.KindText(d.Kind) : "", "model", d != null ? d.Model : "",
+                "profile", ProfileName(profile), "size", SizeText((int)(size / 1048576)), "runs", History.N(count), "time", History.N(secs) });
+            var sb = new StringBuilder();
+            for (int i = 0; i < list.Length; i++)
+            {
+                var r = results[i, 0]; var w = results[i, 1];
+                if (r == null && w == null) continue;
+                if (sb.Length > 0) sb.Append("  ·  ");
+                sb.Append(list[i].Label).Append(": ").Append(r != null ? r.MBps.ToString("0.0") : "–").Append(" / ").Append(w != null ? w.MBps.ToString("0.0") : "–");
+            }
+            if (sb.Length == 0) return;
+            kv.Add("res"); kv.Add(sb.ToString());
+            History.Add("perf", root.TrimEnd('\\'), kv.ToArray());
+        }
+
+        void ShowHistory()
+        {
+            var cols = new List<HistCol>
+            {
+                new HistCol(Lang.T("hist_disk"), 200, false, delegate(HistRec r, HistRec p) { return r["drive"] + "  " + r["kind"] + (r["model"].Length > 0 ? "  ·  " + r["model"] : ""); }),
+                new HistCol(Lang.T("hist_settings"), 260, false, delegate(HistRec r, HistRec p) { return r["profile"] + "  ·  " + r["size"] + " × " + r["runs"] + ", " + r["time"] + " s"; }),
+                new HistCol(Lang.T("hist_results"), 480, false, delegate(HistRec r, HistRec p) { return r["res"]; })
+            };
+            using (var f = new HistoryForm(Lang.T("perf_title") + " – " + Lang.T("history"), "perf", cols)) f.ShowDialog(this);
+        }
+
         // ---------------- layout ----------------
         int pad { get { return Theme.S(14); } }
         int TabsTop { get { return Theme.S(54); } }
@@ -361,6 +397,7 @@ namespace ScanKet
             bAll.SetBounds(pad, GridTop, LeftW, HeadH);
             int y = GridTop + HeadH + Theme.S(8);
             foreach (var b in bTests) { b.SetBounds(pad, y, LeftW, RowH); y += RowH + Theme.S(8); }
+            bHistory.SetBounds(ClientSize.Width - pad - Theme.S(150), Theme.S(10), Theme.S(150), Theme.S(36));
             bCopy.SetBounds(ClientSize.Width - pad - Theme.S(230), ClientSize.Height - pad - Theme.S(38), Theme.S(230), Theme.S(38));
             Invalidate();
         }

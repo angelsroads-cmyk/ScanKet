@@ -1,4 +1,4 @@
-// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -16,7 +16,10 @@ namespace ScanKet
         readonly string wantLetter;
         readonly bool isAdmin;
         readonly ListView list;
-        readonly NeonButton bRefresh, bAdmin;
+        readonly NeonButton bRefresh, bAdmin, bHistory;
+        // previous saved check of every disk, taken once when the window opens (for "changes since last check")
+        readonly Dictionary<string, HistRec> prevRec = new Dictionary<string, HistRec>();
+        bool prevLoaded;
         readonly ToolTip tips = new ToolTip();
         readonly List<Rectangle> tabRects = new List<Rectangle>();
         int hoverTab = -1;
@@ -47,6 +50,8 @@ namespace ScanKet
             tips.SetToolTip(bRefresh, Lang.T("h_refresh"));
             tips.SetToolTip(bAdmin, Lang.T("admin"));
             bRefresh.Click += delegate { Reload(); };
+            bHistory = new NeonButton { Icon = IconKind.History, Accent = Theme.Cyan, Text = Lang.T("history") };
+            bHistory.Click += delegate { ShowHistory(); };
             bAdmin.Click += delegate { if (RestartRequested != null) RestartRequested(); };
 
             list = new ListView
@@ -64,7 +69,7 @@ namespace ScanKet
             };
             list.DrawItem += delegate(object s, DrawListViewItemEventArgs e) { };
             list.DrawSubItem += DrawCell;
-            Controls.AddRange(new Control[] { bRefresh, bAdmin, list });
+            Controls.AddRange(new Control[] { bRefresh, bAdmin, bHistory, list });
         }
 
         protected override void OnShown(EventArgs e) { base.OnShown(e); Reload(); }
@@ -86,6 +91,7 @@ namespace ScanKet
                         bool first = disks == null;
                         disks = res;
                         loading = false;
+                        SaveHistory(res);
                         bRefresh.Enabled = true;
                         if (first && !string.IsNullOrEmpty(wantLetter))
                             for (int i = 0; i < disks.Count; i++)
@@ -174,7 +180,9 @@ namespace ScanKet
             int bs = Theme.S(38);
             bRefresh.SetBounds(ClientSize.Width - pad - bs, Theme.S(10), bs, bs);
             int aw = Theme.S(250);
-            bAdmin.SetBounds(bRefresh.Left - Theme.S(8) - aw, Theme.S(10), aw, bs);
+            int hw = Theme.S(150);
+            bHistory.SetBounds(bRefresh.Left - Theme.S(8) - hw, Theme.S(10), hw, bs);
+            bAdmin.SetBounds(bHistory.Left - Theme.S(8) - aw, Theme.S(10), aw, bs);
             list.SetBounds(pad, ListTop, ClientSize.Width - 2 * pad, Math.Max(Theme.S(60), ClientSize.Height - ListTop - pad));
             FitColumns();
             Invalidate();
@@ -330,10 +338,24 @@ namespace ScanKet
             add("h_read", d.HostRead >= 0 ? Theme.Size(d.HostRead) : "");
             add("h_written", d.HostWritten >= 0 ? Theme.Size(d.HostWritten) : "");
             add("h_unsafe", d.UnsafeShutdowns >= 0 ? Theme.Count(d.UnsafeShutdowns) : "");
-            add("h_media_err", d.MediaErrors >= 0 ? Theme.Count(d.MediaErrors) : "");
+            var prev = PrevOf(d);
+            string merr = d.MediaErrors >= 0 ? Theme.Count(d.MediaErrors) : "";
+            if (prev != null && d.MediaErrors >= 0 && prev.L("merr") >= 0 && d.MediaErrors != prev.L("merr"))
+                merr += "  (" + HistoryForm.Delta(d.MediaErrors, prev.L("merr")) + ")";
+            add("h_media_err", merr);
+            long bad = BadSectors(d);
+            if (bad >= 0) add("h_badsec", Theme.Count(bad) + (prev != null && prev.L("bad") >= 0 && bad != prev.L("bad") ? "  (" + HistoryForm.Delta(bad, prev.L("bad")) + ")" : ""));
+            bool worse;
+            string since = SinceText(d, prev, out worse);
+
             float x = r.X + Theme.Sf(16), y = r.Y + Theme.Sf(34), rh = Theme.Sf(19);
+            // "since the last check" gets its own full-width line at the bottom of the card
+            if (since != null)
+                Theme.Text1(g, Lang.T("h_since") + ":  " + since, Theme.Font(9f, true), worse ? Theme.Red : Theme.Lime,
+                    new RectangleF(x, r.Bottom - Theme.Sf(30), r.Width - Theme.Sf(32), Theme.Sf(22)));
+            float infoBottom = since != null ? r.Bottom - Theme.Sf(34) : r.Bottom;
             float kw = Math.Min(Theme.Sf(200), r.Width * 0.42f);
-            bool twoCols = rows.Count * rh > r.Height - Theme.Sf(44);
+            bool twoCols = rows.Count * rh > infoBottom - r.Y - Theme.Sf(44);
             float colW = twoCols ? (r.Width - Theme.Sf(32)) / 2f : r.Width - Theme.Sf(32);
             if (twoCols) kw = Math.Min(kw, colW * 0.5f);
             int perCol = twoCols ? (rows.Count + 1) / 2 : rows.Count;
@@ -341,11 +363,99 @@ namespace ScanKet
             {
                 float cx = x + (i >= perCol ? colW : 0);
                 float cy = y + (i % perCol) * rh;
-                if (cy + rh > r.Bottom - Theme.Sf(4)) continue;
+                if (cy + rh > infoBottom - Theme.Sf(4)) continue;
                 Theme.Text1(g, rows[i][0], Theme.Font(8.5f), Theme.TextDim, new RectangleF(cx, cy, kw, rh));
-                bool bad = rows[i][0] == Lang.T("h_media_err") && d.MediaErrors > 0;
-                Theme.Text1(g, rows[i][1], Theme.Font(8.5f, true), bad ? (Theme.Light ? Theme.Red : Theme.Yellow) : Theme.Text, new RectangleF(cx + kw, cy, colW - kw - Theme.Sf(6), rh));
+                bool warnRow = (rows[i][0] == Lang.T("h_media_err") && d.MediaErrors > 0) || (rows[i][0] == Lang.T("h_badsec") && bad > 0);
+                Color vc = warnRow ? (Theme.Light ? Theme.Red : Theme.Yellow) : Theme.Text;
+                Theme.Text1(g, rows[i][1], Theme.Font(8.5f, true), vc, new RectangleF(cx + kw, cy, colW - kw - Theme.Sf(6), rh));
             }
+        }
+
+        // ---------------- history ----------------
+        static string KeyOf(DiskData d) { return (d.Model ?? "") + "|" + (d.Serial ?? "") + (string.IsNullOrEmpty(d.Serial) ? "|" + d.Number : ""); }
+
+        HistRec PrevOf(DiskData d) { HistRec r; return prevRec.TryGetValue(KeyOf(d), out r) ? r : null; }
+
+        /// <summary>Reallocated + pending + uncorrectable sectors of a SATA disk (-1 when unknown).</summary>
+        static long BadSectors(DiskData d)
+        {
+            if (d.IsNvme || d.Attrs.Count == 0) return -1;
+            long sum = 0; bool any = false;
+            foreach (var a in d.Attrs)
+                if (a.Id == 5 || a.Id == 197 || a.Id == 198) { sum += a.Raw & 0xFFFFFFFF; any = true; }
+            return any ? sum : -1;
+        }
+
+        void SaveHistory(List<DiskData> res)
+        {
+            bool first = !prevLoaded;
+            prevLoaded = true;
+            foreach (var d in res)
+            {
+                if (!d.SmartRead && d.Temperature < 0 && d.Life < 0 && d.MediaErrors < 0) continue;   // nothing to remember
+                string key = KeyOf(d);
+                var last = History.Last("health", key);
+                if (first) prevRec[key] = last;
+                long bad = BadSectors(d);
+                bool changed = last == null || last.L("health") != d.Health || last.L("merr") != d.MediaErrors || last.L("bad") != bad || last.L("life") != d.Life;
+                if (!changed && (DateTime.Now - last.Time).TotalHours < 1) continue;
+                History.Add("health", key,
+                    "model", d.Model.Length > 0 ? d.Model : Lang.F("h_disk", d.Number), "letters", d.Letters,
+                    "health", History.N(d.Health), "temp", History.N(d.Temperature), "life", History.N(d.Life),
+                    "merr", History.N(d.MediaErrors), "bad", History.N(bad), "hours", History.N(d.PowerOnHours),
+                    "read", History.N(d.HostRead), "written", History.N(d.HostWritten), "unsafe", History.N(d.UnsafeShutdowns), "cycles", History.N(d.PowerCycles));
+            }
+        }
+
+        /// <summary>"Since the last check (date): media errors +12, written +40 GB …"; worse = errors or bad sectors grew, or health dropped.</summary>
+        static string SinceText(DiskData d, HistRec prev, out bool worse)
+        {
+            worse = false;
+            if (prev == null) return null;
+            var parts = new List<string>();
+            long me = d.MediaErrors, pme = prev.L("merr");
+            if (me >= 0 && pme >= 0 && me != pme) { parts.Add(Lang.T("h_media_err") + " " + HistoryForm.Delta(me, pme)); if (me > pme) worse = true; }
+            long bad = BadSectors(d), pbad = prev.L("bad");
+            if (bad >= 0 && pbad >= 0 && bad != pbad) { parts.Add(Lang.T("h_badsec") + " " + HistoryForm.Delta(bad, pbad)); if (bad > pbad) worse = true; }
+            if (d.Health > 0 && prev.L("health") > 0 && d.Health > prev.L("health")) worse = true;
+            if (d.Life >= 0 && prev.L("life") >= 0 && d.Life != prev.L("life")) parts.Add(Lang.T("h_life") + " " + HistoryForm.Delta(d.Life, prev.L("life")) + "%");
+            if (d.HostWritten >= 0 && prev.L("written") >= 0 && d.HostWritten > prev.L("written")) parts.Add(Lang.T("h_written") + " +" + Theme.Size(d.HostWritten - prev.L("written")));
+            string when = prev.Time.ToString("g");
+            if (parts.Count == 0) return Lang.F("h_since_same", when);
+            return Lang.F("h_since_fmt", when, string.Join(", ", parts.ToArray()));
+        }
+
+        void ShowHistory()
+        {
+            var cols = new List<HistCol>
+            {
+                new HistCol(Lang.T("hist_disk"), 230, false, delegate(HistRec r, HistRec p) { return r["model"] + (r["letters"].Length > 0 ? "  (" + r["letters"] + ")" : ""); }),
+                new HistCol(Lang.T("hist_state"), 110, false, delegate(HistRec r, HistRec p) { return HealthText((int)r.L("health")); }),
+                new HistCol(Lang.T("h_temp"), 100, true, delegate(HistRec r, HistRec p) { return r.L("temp") >= 0 ? r.L("temp") + " °C" : ""; }),
+                new HistCol(Lang.T("h_life"), 120, true, delegate(HistRec r, HistRec p) { return r.L("life") >= 0 ? r.L("life") + " %" : ""; }),
+                new HistCol(Lang.T("h_media_err"), 130, true, delegate(HistRec r, HistRec p)
+                {
+                    if (r.L("merr") < 0) return "";
+                    string dl = p != null ? HistoryForm.Delta(r.L("merr"), p.L("merr")) : "";
+                    return Theme.Count(r.L("merr")) + (dl.Length > 0 ? "  (" + dl + ")" : "");
+                }),
+                new HistCol(Lang.T("h_badsec"), 140, true, delegate(HistRec r, HistRec p)
+                {
+                    if (r.L("bad") < 0) return "";
+                    string dl = p != null ? HistoryForm.Delta(r.L("bad"), p.L("bad")) : "";
+                    return Theme.Count(r.L("bad")) + (dl.Length > 0 ? "  (" + dl + ")" : "");
+                }),
+                new HistCol(Lang.T("h_hours"), 120, true, delegate(HistRec r, HistRec p) { return r.L("hours") >= 0 ? Theme.Count(r.L("hours")) : ""; }),
+                new HistCol(Lang.T("h_written"), 120, true, delegate(HistRec r, HistRec p) { return r.L("written") >= 0 ? Theme.Size(r.L("written")) : ""; })
+            };
+            // red row when errors / bad sectors grew since the previous check of the same disk
+            cols[4].Color = delegate(HistRec r, HistRec p)
+            {
+                if (p == null) return null;
+                if ((r.L("merr") > p.L("merr") && p.L("merr") >= 0) || (r.L("bad") > p.L("bad") && p.L("bad") >= 0)) return Theme.Red;
+                return null;
+            };
+            using (var f = new HistoryForm(Lang.T("h_title") + " – " + Lang.T("history"), "health", cols)) f.ShowDialog(this);
         }
 
         // ---------------- input ----------------

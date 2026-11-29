@@ -1,6 +1,7 @@
 // ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Drawing;
+using System.IO;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -297,6 +298,46 @@ namespace ScanKet
                         try { Clipboard.SetText(linkText); link.Text = "✓  " + linkText; } catch { }
                     }
                 };
+                Prepare(d, owner);
+                d.ShowDialog(owner);
+            }
+        }
+
+        /// <summary>"Saved" message with "Open folder" (shows the file in Explorer) and, when safe, "Open file".</summary>
+        public static void Saved(IWin32Window owner, string title, string text, string path, bool canOpenFile)
+        {
+            using (var d = new NeonDialog(title, text, Theme.Lime, false, null))
+            {
+                d.ClientSize = new Size(Math.Max(d.ClientSize.Width, Theme.S(640)), d.ClientSize.Height);
+                int bh = Theme.S(38), gap = Theme.S(10), y = d.ClientSize.Height - bh - Theme.S(16);
+                var ok = new NeonButton { Text = Lang.T("ok"), DialogResult = DialogResult.OK, Primary = true, Accent = Theme.Lime };
+                ok.SetBounds(d.ClientSize.Width - Theme.S(24) - Theme.S(110), y, Theme.S(110), bh);
+                d.Controls.Add(ok);
+                int x = Theme.S(24);
+                var folder = new NeonButton { Text = Lang.T("open_folder"), Icon = IconKind.Folder, Accent = Theme.Cyan };
+                folder.SetBounds(x, y, Theme.S(200), bh);
+                folder.Click += delegate
+                {
+                    try
+                    {
+                        if (Directory.Exists(path)) System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\"");
+                        else System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + path + "\"");
+                    }
+                    catch (Exception ex) { Info(d, Lang.T("error"), ex.Message, Theme.Red); }
+                };
+                d.Controls.Add(folder);
+                if (canOpenFile && File.Exists(path))
+                {
+                    var file = new NeonButton { Text = Lang.T("open_file"), Icon = IconKind.Check, Accent = Theme.Lime };
+                    file.SetBounds(folder.Right + gap, y, Theme.S(200), bh);
+                    file.Click += delegate
+                    {
+                        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); d.Close(); }
+                        catch (Exception ex) { Info(d, Lang.T("error"), ex.Message, Theme.Red); }
+                    };
+                    d.Controls.Add(file);
+                }
+                d.AcceptButton = ok; d.CancelButton = ok;
                 Prepare(d, owner);
                 d.ShowDialog(owner);
             }

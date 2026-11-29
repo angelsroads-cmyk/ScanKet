@@ -356,7 +356,7 @@ namespace ScanKet
                             if (x.Children != null) for (int i = x.Children.Count - 1; i >= 0; i--) stack.Push(x.Children[i]);
                         }
                     }
-                    NeonDialog.Info(owner, "CSV", Lang.F("csv_saved", d.FileName), Theme.Lime);
+                    NeonDialog.Saved(owner, "CSV", Lang.F("csv_saved", d.FileName), d.FileName, true);
                 }
                 catch (Exception ex) { Fail(owner, ex); }
             }

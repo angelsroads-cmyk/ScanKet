@@ -440,6 +440,7 @@ namespace ScanKet
                               .Append(f.Modified.ToLocalTime().ToString("s")).Append(';').Append(f.Reference ? "reference" : f.Mark ? "remove" : "keep").Append("\r\n");
                     File.WriteAllText(d.FileName, sb.ToString(), new UTF8Encoding(true));
                     SetMessage(Lang.F("done_op", Path.GetFileName(d.FileName)), Theme.Lime);
+                    NeonDialog.Saved(this, "CSV", Lang.F("csv_saved", d.FileName), d.FileName, true);
                 }
                 catch (Exception ex) { NeonDialog.Info(this, Lang.T("error"), ex.Message, Theme.Red); }
             }

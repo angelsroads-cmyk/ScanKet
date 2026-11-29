@@ -50,6 +50,7 @@ namespace ScanKet
             messageColor = Theme.TextDim;
 
             side = new Panel { AutoScroll = true, BackColor = Theme.Panel };
+            NeonScroll.Attach(side);
             Controls.Add(side);
             targets = Cleaner.Targets();
             int y = Theme.S(6);
@@ -289,7 +290,7 @@ namespace ScanKet
                     History.Add("clean", "clean", "freed", History.N(freed), "files", History.N(del), "skipped", History.N(skip),
                         "reg", History.N(regFixed), "backup", backup ?? "", "groups", string.Join(", ", names.ToArray()), "cancel", cancel ? "1" : "0");
                     if (err != null) NeonDialog.Info(this, Lang.T("c_title"), err, Theme.Orange);
-                    else if (backup != null && regFixed > 0) NeonDialog.Info(this, Lang.T("c_title"), Lang.F("c_backup_done", backup), Theme.Lime);
+                    else if (backup != null && regFixed > 0) NeonDialog.Saved(this, Lang.T("c_title"), Lang.F("c_backup_done", backup), backup, false);
                 };
             });
         }

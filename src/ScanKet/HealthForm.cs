@@ -67,6 +67,7 @@ namespace ScanKet
                 Theme.Text1(e.Graphics, e.Header.Text, Theme.Font(8.5f, true), Theme.Cyan, new RectangleF(e.Bounds.X + 6, e.Bounds.Y, e.Bounds.Width - 8, e.Bounds.Height),
                     e.Header.TextAlign == HorizontalAlignment.Right ? StringAlignment.Far : StringAlignment.Near);
             };
+            NeonList.Decorate(list);
             list.DrawItem += delegate(object s, DrawListViewItemEventArgs e) { };
             list.DrawSubItem += DrawCell;
             Controls.AddRange(new Control[] { bRefresh, bAdmin, bHistory, list });

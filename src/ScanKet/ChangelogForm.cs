@@ -1,4 +1,4 @@
-// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
+﻿// ScanKet – © 2026 Igor Ketov (Игорь Кетов), angelsroads@gmail.com. All rights reserved.
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -36,6 +36,7 @@ namespace ScanKet
             var ok = new NeonButton { Text = Lang.T("ok"), Primary = true, Accent = Theme.Cyan, DialogResult = DialogResult.OK };
             ok.SetBounds(ClientSize.Width - Theme.S(26) - Theme.S(124), ClientSize.Height - Theme.S(54), Theme.S(124), Theme.S(38));
             Controls.Add(box); Controls.Add(ok);
+            NeonScroll.Attach(box);
             AcceptButton = ok; CancelButton = ok;
         }
 
@@ -97,6 +98,36 @@ namespace ScanKet
         public static readonly Entry[] Versions =
         {
             new Entry
+            {
+                Version = "1.2.2", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "Neon scroll bars and themed table headers in every window – no more white strip at the top of tables.",
+                            "Неоновые полосы прокрутки и заголовки таблиц в общем стиле во всех окнах – белой полоски вверху таблиц больше нет.",
+                            "所有窗口都采用霓虹滚动条和统一风格的表头，表格顶部不再出现白条。",
+                            "Barras de desplazamiento neón y encabezados de tabla con el estilo del programa en todas las ventanas: ya no hay franja blanca arriba.",
+                            "Barre di scorrimento al neon e intestazioni delle tabelle nello stile del programma in tutte le finestre: niente più striscia bianca in alto.",
+                            "Barres de défilement néon et en-têtes de tableaux au style du programme dans toutes les fenêtres : plus de bande blanche en haut.",
+                            "Neon-Bildlaufleisten und Tabellenköpfe im Programmstil in allen Fenstern – kein weißer Streifen mehr oben in Tabellen.",
+                            "모든 창에 네온 스크롤 막대와 통일된 표 머리글을 적용하여 표 위쪽의 흰 줄이 사라졌습니다." },
+                    new[] { "After a report is saved: \"Open folder\" and \"Open file\" buttons (the registry backup offers only the folder, so a .reg file is never imported by accident).",
+                            "После сохранения отчёта – кнопки «Открыть папку» и «Открыть файл» (для резервной копии реестра – только папка, чтобы .reg-файл случайно не импортировался).",
+                            "保存报告后提供“打开文件夹”和“打开文件”按钮（注册表备份只提供文件夹，以免误导入 .reg 文件）。",
+                            "Tras guardar un informe: botones «Abrir carpeta» y «Abrir archivo» (la copia del registro solo ofrece la carpeta para no importar un .reg por error).",
+                            "Dopo il salvataggio di un report: pulsanti «Apri cartella» e «Apri file» (per il backup del registro solo la cartella, così un .reg non viene importato per errore).",
+                            "Après l'enregistrement d'un rapport : boutons « Ouvrir le dossier » et « Ouvrir le fichier » (pour la sauvegarde du registre, seulement le dossier, afin qu'un .reg ne soit pas importé par erreur).",
+                            "Nach dem Speichern eines Berichts: Schaltflächen „Ordner öffnen“ und „Datei öffnen“ (bei der Registry-Sicherung nur der Ordner, damit keine .reg-Datei versehentlich importiert wird).",
+                            "보고서 저장 후 \"폴더 열기\"와 \"파일 열기\" 버튼을 제공합니다(레지스트리 백업은 .reg 파일이 실수로 가져와지지 않도록 폴더만 제공)." },
+                    new[] { "\"Largest files\" and \"File types\" lists: copy rows (Ctrl+C, right-click menu) and save to CSV.",
+                            "Списки «Крупнейшие файлы» и «Типы файлов»: копирование строк (Ctrl+C, меню правой кнопки) и сохранение в CSV.",
+                            "“最大文件”和“文件类型”列表：复制行（Ctrl+C、右键菜单）并保存为 CSV。",
+                            "Listas «Archivos más grandes» y «Tipos de archivo»: copiar filas (Ctrl+C, menú contextual) y guardar en CSV.",
+                            "Elenchi «File più grandi» e «Tipi di file»: copia delle righe (Ctrl+C, menu contestuale) e salvataggio in CSV.",
+                            "Listes « Plus gros fichiers » et « Types de fichiers » : copie des lignes (Ctrl+C, menu contextuel) et enregistrement en CSV.",
+                            "Listen „Größte Dateien“ und „Dateitypen“: Zeilen kopieren (Strg+C, Kontextmenü) und als CSV speichern.",
+                            "\"가장 큰 파일\"과 \"파일 형식\" 목록: 행 복사(Ctrl+C, 오른쪽 클릭 메뉴) 및 CSV 저장." }
+                }
+            },            new Entry
             {
                 Version = "1.2.1", Date = "2026-11-29",
                 Items = new[]

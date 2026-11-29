@@ -546,6 +546,8 @@ namespace ScanKet
                 using (var pen = new Pen(Theme.Pink)) e.Graphics.DrawLine(pen, e.Bounds.Left, e.Bounds.Bottom - 1, e.Bounds.Right, e.Bounds.Bottom - 1);
                 Theme.Text1(e.Graphics, e.Header.Text, Theme.Font(9f, true), Theme.Cyan, new RectangleF(e.Bounds.X + 6, e.Bounds.Y, e.Bounds.Width - 8, e.Bounds.Height));
             };
+            NeonList.Decorate(List);
+            TableExport.Attach(List, this, "ScanKet_list", null);
             List.DrawItem += delegate(object s, DrawListViewItemEventArgs e) { e.DrawDefault = true; };
             List.DrawSubItem += delegate(object s, DrawListViewSubItemEventArgs e) { e.DrawDefault = true; };
             Controls.Add(List);

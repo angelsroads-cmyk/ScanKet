@@ -8,6 +8,8 @@ namespace ScanKet
     {
         static readonly Dictionary<string, string[]> D3 = new Dictionary<string, string[]>
         {
+            {"open_folder", new[]{"Open folder","Открыть папку","打开文件夹","Abrir carpeta","Apri cartella","Ouvrir le dossier","Ordner öffnen","폴더 열기"}},
+            {"open_file", new[]{"Open file","Открыть файл","打开文件","Abrir archivo","Apri file","Ouvrir le fichier","Datei öffnen","파일 열기"}},
             // ---------- tables: copy / CSV ----------
             {"tbl_copy", new[]{"Copy rows","Копировать строки","复制行","Copiar filas","Copia righe","Copier les lignes","Zeilen kopieren","행 복사"}},
             {"tbl_copy_btn", new[]{"Copy selected","Копировать выделенное","复制所选","Copiar selección","Copia selezione","Copier la sélection","Auswahl kopieren","선택 항목 복사"}},

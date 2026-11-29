@@ -18,7 +18,7 @@ namespace ScanKet
         readonly NeonButton bBack, bFwd, bUp, bHome, bRefresh, bDelete, bDelInfo, bSum, bLess, bMore;
         int delSepX = -1;
         readonly NeonButton bPc, bCleanMgr, bApps, bMgmt, bBin;
-        readonly NeonButton bHealth, bPerf, bClean, bOptimize, bDupes;
+        readonly NeonButton bHealth, bPerf, bClean, bOptimize, bDupes, bOld;
         /// <summary>Accent of every themed control, re-read after a day/night switch.</summary>
         readonly List<KeyValuePair<Control, Func<Color>>> accents = new List<KeyValuePair<Control, Func<Color>>>();
         readonly bool isAdmin;
@@ -84,6 +84,7 @@ namespace ScanKet
             bClean = Btn(IconKind.Broom, delegate { return Theme.Cyan; });
             bOptimize = Btn(IconKind.Defrag, delegate { return Theme.Orange; });
             bDupes = Btn(IconKind.Twins, delegate { return Theme.Lime; });
+            bOld = Btn(IconKind.Box, delegate { return Theme.Pink; });
             bFolder = Btn(IconKind.Folder, delegate { return Theme.Pink; });
             bFolder.Primary = true;
 
@@ -120,6 +121,7 @@ namespace ScanKet
             bClean.Click += delegate { ShowCleaner(); };
             bOptimize.Click += delegate { ShowOptimizer(CurrentDrive()); };
             bDupes.Click += delegate { ShowDupes(chart.Root != null ? chart.Root.FullPath : null); };
+            bOld.Click += delegate { ShowOld(chart.Root != null ? chart.Root.FullPath : null); };
             drives.DriveContext += delegate(string p, Point pt) { ShowDriveMenu(p, pt); };
             bAbout.Click += delegate
             {
@@ -246,6 +248,7 @@ namespace ScanKet
             tips.SetToolTip(bClean, Lang.T("clean"));
             tips.SetToolTip(bOptimize, Lang.T("optimize"));
             tips.SetToolTip(bDupes, Lang.T("dupes_tip"));
+            tips.SetToolTip(bOld, Lang.T("old_tip"));
             bFolder.Text = Lang.T("choose_folder");
             tSize.Title = Lang.T("size");
             tFiles.Title = Lang.T("files");
@@ -281,8 +284,10 @@ namespace ScanKet
             int ty0 = top + (bs - tb) / 2;
             // disk tools above the drive list, same size as the toolbar buttons
             int lx = pad;
-            foreach (var b in new[] { bHealth, bPerf, bClean, bOptimize, bDupes })
-            { b.SetBounds(lx, ty0, tb, tb); lx += tb + gap; }
+            var tools = new[] { bHealth, bPerf, bClean, bOptimize, bDupes, bOld };
+            int tl = Math.Min(tb, (leftW - (tools.Length - 1) * gap) / tools.Length), tly = top + (bs - tl) / 2;
+            foreach (var b in tools)
+            { b.SetBounds(lx, tly, tl, tl); lx += tl + gap; }
             int dTop = top + bs + gap;
             drives.SetBounds(pad, dTop, leftW, bottom - dTop - folderH - pad);
             bFolder.SetBounds(pad, bottom - folderH, leftW, folderH);
@@ -625,6 +630,7 @@ namespace ScanKet
                 Add(m, Lang.T("m_largest"), null, delegate { ShowList(n); });
                 Add(m, Lang.T("m_types"), null, delegate { ShowTypes(n); });
                 Add(m, Lang.T("m_dupes"), null, delegate { ShowDupes(n.FullPath); });
+                Add(m, Lang.T("m_old"), null, delegate { ShowOld(n.FullPath); });
                 Add(m, Lang.T("m_export"), null, delegate { FileOps.ExportCsv(n, this); });
             }
             else if (!dir)
@@ -767,6 +773,7 @@ namespace ScanKet
             Add(m, Lang.T("m_health"), null, delegate { ShowHealth(path); });
             Add(m, Lang.T("m_perf"), null, delegate { ShowPerf(path); });
             Add(m, Lang.T("m_optimize"), null, delegate { ShowOptimizer(path); });
+            Add(m, Lang.T("m_old_drive"), null, delegate { ShowOld(path); });
             m.Items.Add(new ToolStripSeparator());
             Add(m, Lang.T("m_props"), null, delegate { FileOps.Properties(new FsNode { Name = path, RootPath = path }, this); });
             m.Show(drives, p);
@@ -786,6 +793,12 @@ namespace ScanKet
         void ShowDupes(string folder)
         {
             using (var f = new DupForm(folder)) f.ShowDialog(this);
+            if (treeRoot != null) status.Set(Lang.T("refresh_hint"), null);
+        }
+
+        void ShowOld(string folder)
+        {
+            using (var f = new OldForm(folder)) f.ShowDialog(this);
             if (treeRoot != null) status.Set(Lang.T("refresh_hint"), null);
         }
 
@@ -916,6 +929,11 @@ namespace ScanKet
             {
                 string folder = startPath.Length > 7 ? startPath.Substring(7).Trim('"') : null;
                 BeginInvoke((MethodInvoker)delegate { ShowDupes(folder); });
+            }
+            else if (startPath.StartsWith("/old", StringComparison.OrdinalIgnoreCase))
+            {
+                string folder = startPath.Length > 5 ? startPath.Substring(5).Trim('"') : null;
+                BeginInvoke((MethodInvoker)delegate { ShowOld(folder); });
             }
             else if (startPath.Equals("/about", StringComparison.OrdinalIgnoreCase))
                 BeginInvoke((MethodInvoker)delegate { using (var f = new AboutForm()) f.ShowDialog(this); });

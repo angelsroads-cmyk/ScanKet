@@ -374,7 +374,7 @@ namespace ScanKet
                 if (!g.Include) continue;
                 foreach (var f in g.Files) if (f.Mark && !f.Reference && n < 6) { sample.Append("\n   • ").Append(f.Path); n++; }
             }
-            if (files > n) sample.Append("\n   … ").Append(Lang.F("dc_more", Theme.Count(files - n)));
+            if (files > n) sample.Append("\n   ").Append(Lang.F("dc_more", Theme.Count(files - n)));
             string what = Lang.F("du_confirm", Theme.Count(files), Theme.Count(gs), Theme.Size(bytes)) + sample + "\n\n" + Lang.T("du_confirm_safe");
             bool ok;
             switch (mode)

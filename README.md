@@ -33,6 +33,7 @@ No admin rights needed to install or run. Settings stay next to the exe in porta
 | 🧩 **Drive optimization** | Detects HDD vs SSD for real. HDD: cluster map and defragmentation of the whole drive or a single file or folder, done by Windows' own `FSCTL_MOVE_FILE`. SSD: defragmentation is blocked. Instead you get TRIM status, a "run TRIM now" button and a few safe Windows tweaks with an "as it was" button. |
 | 🗂 **File tools** | Open, copy, move, rename, recycle, SHA-256 and CSV report, from the chart or the list. |
 | 👯 **Duplicate finder** | Exact comparison: size, then content hash, then byte by byte before anything is removed. Reference folders are never touched. Rules decide which copy stays (newest, oldest, shortest path, folder order). Filter by type and size, sort, and include or exclude whole groups. At least one copy of every group always stays. Duplicates go to the Recycle Bin (default), to a quarantine folder, or are deleted permanently after an extra confirmation. Every operation has a journal and can be undone. |
+| 📦 **Old files** | Finds files nobody opened or changed for 1, 2, 3, 4 or 5+ years and shows how much space each age takes. "Copy to archive" makes a backup, "Move to archive" frees the space: files go to `ScanKet Archive <date>` on another drive with the original folder structure. Every copy is checked byte by byte before the original is deleted, and free space is checked first. Every operation has a journal and can be undone. Windows, Program Files, AppData, hidden and system files are skipped by default. |
 | 📈 **History** | Drive health, performance, cleanup and optimization keep a history. Drive health also shows what changed since the last check, for example growing media errors or bad sectors. |
 | 🛡 **Careful deletion** | Before anything is deleted, a window shows exactly what goes away: path, size, files, folders and the largest contents. "Cancel" is the default button, and big deletions need an extra tick. Del works only on the item you selected. Every deletion is written to a journal together with the file list. |
 | 🌍 **8 languages** | English, Русский, 中文, Español, Italiano, Français, Deutsch, 한국어. |
@@ -63,6 +64,7 @@ ScanKet.exe D:\            scan a folder or drive
 ScanKet.exe /health:C:     drive health
 ScanKet.exe /perf:D:       speed test
 ScanKet.exe /dupes:D:\     duplicate finder
+ScanKet.exe /old:D:\       old files and archive
 ScanKet.exe /optimize:D:   optimization / defragmentation
 ScanKet.exe /clean         cleanup
 ScanKet_Setup_<version>.exe /silent [/portable] [/dir "path"] [/lang:en]

@@ -410,7 +410,7 @@ namespace ScanKet
     public enum IconKind
     {
         None, Back, Forward, Up, Home, Refresh, Stop, Trash, Sigma, Minus, Plus, Folder, Globe, Shield, Info,
-        Hdd, Usb, Cd, Net, Ram, Close, Check, Computer, Apps, Gear, Bin, Sun, Moon, Pulse, Broom, Defrag, Bolt, DiskClean, Speed, Heart, History, Twins
+        Hdd, Usb, Cd, Net, Ram, Close, Check, Computer, Apps, Gear, Bin, Sun, Moon, Pulse, Broom, Defrag, Bolt, DiskClean, Speed, Heart, History, Twins, Box
     }
 
     /// <summary>Simple vector icons drawn with neon strokes (no image files needed).</summary>
@@ -545,6 +545,11 @@ namespace ScanKet
                         path.StartFigure(); path.AddRectangle(new RectangleF(cx - 2 * u, cy - 3.5f * u, 9 * u, 11 * u));
                         path.StartFigure(); path.AddLine(cx, cy, cx + 5 * u, cy);
                         path.StartFigure(); path.AddLine(cx, cy + 3 * u, cx + 5 * u, cy + 3 * u); break;
+                    case IconKind.Box:
+                        // archive box: lid, body, handle slot
+                        path.AddRectangle(new RectangleF(cx - 8 * u, cy - 7 * u, 16 * u, 4.5f * u));
+                        path.StartFigure(); path.AddRectangle(new RectangleF(cx - 6.8f * u, cy - 2.5f * u, 13.6f * u, 9.5f * u));
+                        path.StartFigure(); path.AddLine(cx - 2.5f * u, cy + 0.8f * u, cx + 2.5f * u, cy + 0.8f * u); break;
                     case IconKind.Heart:
                         path.AddBezier(P(cx, cy + 6.5f * u), P(cx - 9 * u, cy), P(cx - 6 * u, cy - 8 * u), P(cx, cy - 3.5f * u));
                         path.AddBezier(P(cx, cy - 3.5f * u), P(cx + 6 * u, cy - 8 * u), P(cx + 9 * u, cy), P(cx, cy + 6.5f * u));

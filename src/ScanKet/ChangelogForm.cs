@@ -99,6 +99,37 @@ namespace ScanKet
         {
             new Entry
             {
+                Version = "1.3.0", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "New: \"Old files\" – finds files nobody opened or changed for 1, 2, 3, 4 or 5+ years and shows how much space each age takes. Filters by size and type; Windows, programs and system files are skipped.",
+                            "Новое: «Старые файлы» – находит файлы, которые не открывали и не меняли 1, 2, 3, 4 или 5+ лет, и показывает, сколько места занимает каждый возраст. Фильтры по размеру и типу; Windows, программы и системные файлы пропускаются.",
+                            "新增：“旧文件” – 查找 1、2、3、4 或 5 年以上无人打开或修改的文件，并显示每个时长占用的空间。可按大小和类型筛选；跳过 Windows、程序和系统文件。",
+                            "Nuevo: «Archivos antiguos» – encuentra archivos que nadie abrió ni modificó en 1, 2, 3, 4 o 5+ años y muestra cuánto espacio ocupa cada antigüedad. Filtros por tamaño y tipo; se omiten Windows, programas y archivos de sistema.",
+                            "Nuovo: «File vecchi» – trova i file che nessuno ha aperto o modificato da 1, 2, 3, 4 o 5+ anni e mostra quanto spazio occupa ogni età. Filtri per dimensione e tipo; Windows, programmi e file di sistema vengono saltati.",
+                            "Nouveau : « Anciens fichiers » – trouve les fichiers que personne n'a ouverts ni modifiés depuis 1, 2, 3, 4 ou 5+ ans et montre la place occupée par chaque âge. Filtres par taille et type ; Windows, programmes et fichiers système sont ignorés.",
+                            "Neu: „Alte Dateien“ – findet Dateien, die seit 1, 2, 3, 4 oder 5+ Jahren niemand geöffnet oder geändert hat, und zeigt, wie viel Platz jedes Alter belegt. Filter nach Größe und Typ; Windows, Programme und Systemdateien werden übersprungen.",
+                            "새 기능: \"오래된 파일\" – 1, 2, 3, 4 또는 5년 이상 아무도 열거나 수정하지 않은 파일을 찾고 기간별 사용 공간을 보여 줍니다. 크기와 유형으로 필터링하며 Windows, 프로그램, 시스템 파일은 건너뜁니다." },
+                    new[] { "Archive them to another drive: \"Copy to archive\" (a backup) or \"Move to archive\" (frees the space). Every copy is checked byte by byte before the original is deleted, the folder structure and dates are kept, free space is checked first.",
+                            "Архив на другой диск: «Скопировать в архив» (резервная копия) или «Перенести в архив» (освобождает место). Каждая копия побайтно сверяется до удаления оригинала, структура папок и даты сохраняются, свободное место проверяется заранее.",
+                            "归档到其他磁盘：“复制到归档”（备份）或“移动到归档”（释放空间）。删除原文件前逐字节校验每个副本，保留目录结构和日期，并预先检查可用空间。",
+                            "Archívelos en otra unidad: «Copiar al archivo» (copia de seguridad) o «Mover al archivo» (libera espacio). Cada copia se verifica byte a byte antes de borrar el original; se conservan carpetas y fechas y se comprueba antes el espacio libre.",
+                            "Archiviali su un'altra unità: «Copia nell'archivio» (backup) o «Sposta nell'archivio» (libera spazio). Ogni copia è verificata byte per byte prima di eliminare l'originale; cartelle e date restano, lo spazio libero è controllato prima.",
+                            "Archivage sur un autre disque : « Copier dans l'archive » (sauvegarde) ou « Déplacer vers l'archive » (libère la place). Chaque copie est vérifiée octet par octet avant la suppression de l'original ; arborescence et dates conservées, espace libre vérifié avant.",
+                            "Archivieren auf ein anderes Laufwerk: „Ins Archiv kopieren“ (Sicherung) oder „Ins Archiv verschieben“ (schafft Platz). Jede Kopie wird vor dem Löschen des Originals Byte für Byte geprüft; Ordnerstruktur und Daten bleiben erhalten, freier Platz wird vorher geprüft.",
+                            "다른 드라이브에 보관: \"보관함에 복사\"(백업) 또는 \"보관함으로 이동\"(공간 확보). 원본을 삭제하기 전에 모든 사본을 바이트 단위로 검증하고, 폴더 구조와 날짜를 유지하며, 여유 공간을 먼저 확인합니다." },
+                    new[] { "Archive journal with undo: a move can be put back into the original folders, a copy can be removed from the archive. A button in the main window, \"Find old files here…\" in the folder and drive menus, and ScanKet.exe /old:D:\\ on the command line.",
+                            "Журнал архива с отменой: перенос можно вернуть в исходные папки, копию – убрать из архива. Кнопка в главном окне, «Найти старые файлы здесь…» в меню папки и диска и ScanKet.exe /old:D:\\ в командной строке.",
+                            "带撤销功能的归档日志：移动可放回原文件夹，复制可从归档中删除。主窗口新增按钮，文件夹和磁盘菜单中新增“在此查找旧文件…”，命令行支持 ScanKet.exe /old:D:\\。",
+                            "Registro del archivo con deshacer: un movimiento se puede devolver a las carpetas originales y una copia se puede quitar del archivo. Botón en la ventana principal, «Buscar archivos antiguos aquí…» en los menús de carpeta y unidad y ScanKet.exe /old:D:\\ en la línea de comandos.",
+                            "Registro archivio con annulla: uno spostamento può tornare nelle cartelle originali, una copia può essere tolta dall'archivio. Pulsante nella finestra principale, «Trova file vecchi qui…» nei menu di cartella e unità e ScanKet.exe /old:D:\\ da riga di comando.",
+                            "Journal d'archive avec annulation : un déplacement peut être remis dans les dossiers d'origine, une copie retirée de l'archive. Bouton dans la fenêtre principale, « Rechercher les anciens fichiers ici… » dans les menus dossier et disque et ScanKet.exe /old:D:\\ en ligne de commande.",
+                            "Archivprotokoll mit Rückgängig: Verschobenes kann in die Originalordner zurück, Kopien können aus dem Archiv entfernt werden. Schaltfläche im Hauptfenster, „Alte Dateien hier finden…“ in Ordner- und Laufwerksmenü und ScanKet.exe /old:D:\\ in der Befehlszeile.",
+                            "실행 취소가 가능한 보관 기록: 이동한 파일은 원래 폴더로 되돌리고 복사본은 보관함에서 삭제할 수 있습니다. 메인 창 버튼, 폴더 및 드라이브 메뉴의 \"여기서 오래된 파일 찾기…\", 명령줄 ScanKet.exe /old:D:\\ 를 지원합니다." }
+                }
+            },
+            new Entry
+            {
                 Version = "1.2.3", Date = "2026-11-29",
                 Items = new[]
                 {

@@ -27,7 +27,10 @@ No admin rights needed to install or run. Settings stay next to the exe in porta
 |---|---|
 | 🌀 **Disk space map** | Interactive sunburst chart. Click a ring to go deeper, scroll to change the depth, and double-click to open a file. Folders and files are drawn differently. Small files are grouped. |
 | ⚡ **Fast scan** | Hundreds of thousands of files in seconds, with long-path support. Junctions are never followed, so the scan cannot loop. A ring around the center shows how much of the used space is already scanned and the time left; a stopped or incomplete scan is marked on the chart. A click on a drive only selects it – the scan starts with the "Scan" button or a double click, and "Stop (Esc)" ends it. After every scan the status bar shows files/s and the real read speed of the drive. |
-| 🪟 **Windows shortcuts** | This PC, Disk Cleanup, Programs and Features, Computer Management and the Recycle Bin, one click away in the header. |
+| 🪟 **Windows shortcuts** | This PC, Disk Cleanup, Programs and Features and the Recycle Bin, one click away in the header. |
+| 🔎 **Search (Ctrl+F)** | Words in the name (`*` and `?` work), size (`>100MB`, `<1KB`), extension (`*.mp4`) and kind (`type:video`). Everything else on the chart is dimmed and the matches glow. F3 opens the list of results. |
+| 🛠 **Standard and Advanced modes** | Standard mode keeps only what an ordinary user needs. Advanced mode (switch in the header) adds tools for administrators and DevOps: size on disk (honest for sparse, compressed and cloud-only OneDrive files), JSON export, owner and permissions, a console in any folder, several folders in one chart, Computer Management, Disk Management, Services and Event Viewer, and the cloud cost of old files. |
+| 🤖 **Automation** | `ScanKet.exe /report:D:\ /out:report.json` scans without a window and writes a JSON (or `.csv`) report for scripts, schedulers and monitoring. Exit code 0 means OK, 1 means some folders could not be read. |
 | 🩺 **Drive health (S.M.A.R.T.)** | Good / Caution / Bad verdict, temperature, SSD wear, power-on hours, total writes and the full attribute table. NVMe and SATA are supported. |
 | 🏎 **Drive performance** | Sequential and random read/write tests (SEQ1M Q8T1, SEQ1M Q1T1, RND4K Q32T1, RND4K Q1T1, plus NVMe, peak and real-world profiles) in MB/s, GB/s, IOPS and µs. The tests use direct uncached I/O with a real queue depth. The window also shows how the drive is connected (SATA I/II/III, or PCIe generation and lanes for NVMe) with the limit of that link, warns when the link runs slower than the drive supports, and compares the result with the typical speed of this class of drive. |
 | 🧹 **Safe cleanup** | Temp files, crash dumps, error reports, shader caches and browser caches (never passwords, cookies or history), Recycle Bin, and stale registry entries. The registry is backed up to `.reg` before any change. Deletions cannot be redirected through junctions. |
@@ -68,6 +71,7 @@ ScanKet.exe /perf:D:       speed test
 ScanKet.exe /dupes:D:\     duplicate finder
 ScanKet.exe /old:D:\       old files and archive
 ScanKet.exe /diff:D:\      what changed since earlier scans
+ScanKet.exe /report:D:\ /out:report.json [/top:50] [/depth:3]   headless report (JSON or .csv)
 ScanKet.exe /optimize:D:   optimization / defragmentation
 ScanKet.exe /clean         cleanup
 ScanKet_Setup_<version>.exe /silent [/portable] [/dir "path"] [/lang:en]

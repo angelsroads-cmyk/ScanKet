@@ -18,7 +18,9 @@ namespace ScanKet
         readonly NeonButton bBack, bFwd, bUp, bHome, bRefresh, bDelete, bDelInfo, bSum, bLess, bMore;
         string lastSnapFile;
         string selectedPath;   // drive picked in the list, scanned only by the Scan button or a double click
-        NeonButton bScan;   // snapshot saved after the last complete scan
+        NeonButton bScan, bMode, bMulti, bDiskMgmt, bServices, bEvents;
+        TextBox searchBox;
+        FileSearch lastSearch;   // snapshot saved after the last complete scan
         readonly NeonButton bPc, bCleanMgr, bApps, bMgmt, bBin;
         readonly NeonButton bHealth, bPerf, bClean, bOptimize, bDupes, bOld, bDiff;
         /// <summary>Accent of every themed control, re-read after a day/night switch.</summary>
@@ -91,6 +93,13 @@ namespace ScanKet
             bFolder = Btn(IconKind.Folder, delegate { return Theme.Pink; });
             bScan = Btn(IconKind.Play, delegate { return scanner != null ? Theme.Red : Theme.Lime; });
             bScan.Primary = true;
+            bMode = Btn(IconKind.Gear, delegate { return AppMode.Advanced ? Theme.Orange : Theme.Purple; });
+            bMulti = Btn(IconKind.Plus, delegate { return Theme.Pink; });
+            bDiskMgmt = Btn(IconKind.Hdd, delegate { return Theme.Cyan; });
+            bServices = Btn(IconKind.Bolt, delegate { return Theme.Yellow; });
+            bEvents = Btn(IconKind.History, delegate { return Theme.Orange; });
+            searchBox = new TextBox { Visible = false, BorderStyle = BorderStyle.FixedSingle };
+            Controls.Add(searchBox);
             bFolder.Primary = true;
 
             drives = new DriveList();
@@ -146,6 +155,16 @@ namespace ScanKet
             bDiff.Click += delegate { ShowDiff(chart.Root != null ? chart.Root.FullPath : null); };
             drives.DriveClicked += delegate(string p) { SelectDrive(p); };
             drives.DriveDoubleClicked += delegate(string p) { selectedPath = p; StartScan(p, null); };
+            bMode.Click += delegate { AppMode.Advanced = !AppMode.Advanced; ApplyMode(); };
+            bMulti.Click += delegate { ChooseSeveral(); };
+            bDiskMgmt.Click += delegate { FileOps.OpenSystem("diskmgmt", this); };
+            bServices.Click += delegate { FileOps.OpenSystem("services", this); };
+            bEvents.Click += delegate { FileOps.OpenSystem("events", this); };
+            searchBox.KeyDown += delegate(object s2, KeyEventArgs e2)
+            {
+                if (e2.KeyCode == Keys.Enter) { RunSearch(); e2.Handled = e2.SuppressKeyPress = true; }
+                else if (e2.KeyCode == Keys.Escape) { CloseSearch(); e2.Handled = e2.SuppressKeyPress = true; }
+            };
             bScan.Click += delegate
             {
                 if (scanner != null) { scanner.Cancel = true; return; }
@@ -240,6 +259,7 @@ namespace ScanKet
             Theme.ResetFonts();
             Font = Theme.Font(9f);
             UpdateScanButton();
+            if (bMode != null) ApplyMode();
             tips.SetToolTip(bLang, Lang.T("language"));
             tips.SetToolTip(bAdmin, Lang.T("admin"));
             tips.SetToolTip(bAbout, Lang.T("about"));
@@ -291,13 +311,18 @@ namespace ScanKet
             groups.Clear();
             // quick Windows tools: a labelled box in the header, next to the settings buttons
             int hb = Theme.S(36), gp = Theme.S(5);
-            var quick = new[] { bPc, bCleanMgr, bApps, bMgmt, bBin };
+            bool adv = AppMode.Advanced;
+            foreach (var b in new[] { bMgmt, bDiskMgmt, bServices, bEvents }) b.Visible = adv;
+            bMulti.Visible = adv;
+            var quick = adv ? new[] { bPc, bCleanMgr, bApps, bBin, bMgmt, bDiskMgmt, bServices, bEvents } : new[] { bPc, bCleanMgr, bApps, bBin };
             int qw = quick.Length * hb + (quick.Length - 1) * gap;
             int labelW = W >= Theme.S(1100) ? Theme.S(78) : 0;
             int qx = bx + bs - qw - gap * 3;
             int qy = (headerH - hb) / 2;
             foreach (var b in quick) { b.SetBounds(qx, qy, hb, hb); qx += hb + gap; }
             AddGroup(quick, Theme.Orange, labelW > 0 ? "Windows" : null, labelW, gp);
+            int mw = W >= Theme.S(1250) ? Theme.S(190) : hb;
+            bMode.SetBounds(quick[0].Left - labelW - gp - gap * 3 - mw, qy, mw, hb);
             int top = headerH + pad, bottom = H - statusH - pad;
             int leftW = Theme.S(250);
             int rightW = W >= Theme.S(1180) ? Theme.S(300) : 0;
@@ -318,7 +343,12 @@ namespace ScanKet
             AddGroup(tools, Theme.Lime, null, 0, Theme.S(4));
             int dTop = top + bs + gap;
             drives.SetBounds(pad, dTop, leftW, bottom - dTop - folderH - pad);
-            bFolder.SetBounds(pad, bottom - folderH, leftW, folderH);
+            if (bMulti.Visible)
+            {
+                bFolder.SetBounds(pad, bottom - folderH, leftW - folderH - gap, folderH);
+                bMulti.SetBounds(pad + leftW - folderH, bottom - folderH, folderH, folderH);
+            }
+            else bFolder.SetBounds(pad, bottom - folderH, leftW, folderH);
             // toolbar groups, each in its own box: navigation · view · (apart, red) delete
             x += Theme.S(4);
             var nav = new[] { bBack, bFwd, bUp, bHome, bRefresh };
@@ -336,6 +366,7 @@ namespace ScanKet
             ApplyGroupColors();
             int sbw = Math.Min(Theme.S(260), cw / 3);
             crumbs.SetBounds(cx, top + bs + gap, cw - sbw - gap, Theme.S(34));
+            searchBox.SetBounds(cx + Theme.S(4), top + bs + gap + Theme.S(4), cw - sbw - gap - Theme.S(8), Theme.S(26));
             bScan.SetBounds(cx + cw - sbw, top + bs + gap, sbw, Theme.S(34));
             int tileH = Math.Max(Theme.S(96), Math.Min(Theme.S(150), (int)(H * 0.13f)));
             int ty = bottom - tileH;
@@ -436,11 +467,13 @@ namespace ScanKet
         {
             if (string.IsNullOrEmpty(path)) return;
             if (scanner != null) { pendingPath = path; scanner.Cancel = true; return; }
-            if (!Directory.Exists(path))
-            {
-                NeonDialog.Info(this, Lang.T("error"), Lang.T("not_ready") + ":\n" + path, Theme.Red);
-                return;
-            }
+            foreach (var part in path.Split('|'))
+                if (!Directory.Exists(part))
+                {
+                    NeonDialog.Info(this, Lang.T("error"), Lang.T("not_ready") + ":\n" + part, Theme.Red);
+                    return;
+                }
+            CloseSearch();
             scanner = new Scanner();
             rescanTarget = replace;
             chart.Notice = null;
@@ -463,7 +496,7 @@ namespace ScanKet
             catch { }
             scanStart = DateTime.Now;
             chart.ScanStart = scanStart;
-            if (replace == null) drives.Active = Path.GetPathRoot(path) == path ? path : null;
+            if (replace == null) drives.Active = path.IndexOf('|') < 0 && Path.GetPathRoot(path) == path ? path : null;
             drives.Invalidate();
             chart.ScanFiles = 0; chart.ScanBytes = 0;
             chart.StartScanAnimation();
@@ -705,7 +738,7 @@ namespace ScanKet
             if (canGo) Add(m, Lang.T("m_goto"), null, delegate { Navigate(n, true); }).Font = Theme.Font(9.5f, true);
             Add(m, Lang.T("m_open"), null, delegate { FileOps.Open(n, this); });
             Add(m, Lang.T("m_explorer"), null, delegate { FileOps.ShowInExplorer(n, this); });
-            Add(m, Lang.T("m_cmd"), null, delegate { FileOps.CommandPrompt(n, this); });
+            if (AppMode.Advanced) Add(m, Lang.T("m_cmd"), null, delegate { FileOps.CommandPrompt(n, this); });
             m.Items.Add(new ToolStripSeparator());
             Add(m, Lang.T("m_copypath"), null, delegate { FileOps.CopyPath(n); status.Set(Lang.T("copied"), null); });
             Add(m, Lang.T("m_copyto"), null, delegate
@@ -729,10 +762,12 @@ namespace ScanKet
                 Add(m, Lang.T("m_old"), null, delegate { ShowOld(n.FullPath); });
                 Add(m, Lang.T("m_diff"), null, delegate { ShowDiff(n.FullPath); });
                 Add(m, Lang.T("m_export"), null, delegate { FileOps.ExportCsv(n, this); });
+                if (AppMode.Advanced) Add(m, Lang.T("m_json"), null, delegate { Reports.SaveJson(n, this); });
             }
             else if (!dir)
                 Add(m, Lang.T("m_hash"), null, delegate { FileOps.Sha256(n, this, delegate(string s) { status.Set(s, null); }); });
-            if (!n.IsLink) Add(m, Lang.T("m_defrag"), null, delegate { ShowOptimizerFor(n.FullPath); });
+            if (AppMode.Advanced && !n.IsGroup && !(n.Parent == null && n.IsVirtual)) Add(m, Lang.T("m_access"), null, delegate { Reports.ShowAccess(n, this); });
+            if (AppMode.Advanced && !n.IsLink) Add(m, Lang.T("m_defrag"), null, delegate { ShowOptimizerFor(n.FullPath); });
             Add(m, Lang.T("m_props"), null, delegate { FileOps.Properties(n, this); });
             bool busy = scanner != null;
             foreach (ToolStripItem it in m.Items) if (busy && it.Text != Lang.T("m_open") && it.Text != Lang.T("m_explorer") && it.Text != Lang.T("m_copypath")) it.Enabled = false;
@@ -897,7 +932,7 @@ namespace ScanKet
         /// <summary>After a complete scan: keep a snapshot of the whole tree and tell how much it changed since the last one.</summary>
         string SaveSnapshot()
         {
-            if (treeRoot == null) return "";
+            if (treeRoot == null || treeRoot.IsVirtual) return "";
             string root = treeRoot.FullPath, hint = "";
             try
             {
@@ -925,7 +960,7 @@ namespace ScanKet
         /// <summary>A stopped scan, or one that saw much less than the drive holds, draws misleading proportions: say so on the chart.</summary>
         void SetCoverageNotice(bool cancelled)
         {
-            chart.Notice = null;
+            chart.Notice = null; chart.NoticeShort = null; chart.NoticeCollapsed = false;
             if (treeRoot == null) return;
             int pct = -1;
             try
@@ -942,14 +977,117 @@ namespace ScanKet
             if (cancelled)
             {
                 chart.Notice = pct >= 0 ? Lang.F("cov_cancel", pct) : Lang.T("cov_cancel_nopct");
+                chart.NoticeShort = pct >= 0 ? Lang.F("cov_cancel_short", pct) : Lang.T("cov_cancel_short0");
                 chart.NoticeColor = Theme.Orange;
             }
             else if (pct >= 0 && pct < 85)
             {
                 chart.Notice = Lang.F(isAdmin ? "cov_low_admin" : "cov_low", pct);
+                chart.NoticeShort = Lang.F("cov_low_short", pct);
                 chart.NoticeColor = Theme.Yellow;
             }
             chart.Invalidate();
+        }
+
+        // ---------------- modes ----------------
+        void ApplyMode()
+        {
+            bool adv = AppMode.Advanced;
+            bMode.Text = AppMode.Advanced ? Lang.T("mode_adv") : Lang.T("mode_std");
+            if (bMode.Width < Theme.S(100)) bMode.Text = "";
+            bMode.Accent = adv ? Theme.Orange : Theme.Purple;
+            tips.SetToolTip(bMode, Lang.T(adv ? "mode_adv_tip" : "mode_std_tip"));
+            tips.SetToolTip(bMulti, Lang.T("multi_tip"));
+            tips.SetToolTip(bDiskMgmt, Lang.T("q_diskmgmt"));
+            tips.SetToolTip(bServices, Lang.T("q_services"));
+            tips.SetToolTip(bEvents, Lang.T("q_events"));
+            PerformLayout();
+            ApplyMode2();
+            info.Invalidate();
+            Invalidate();
+        }
+
+        void ApplyMode2()
+        {
+            bMode.Text = bMode.Width >= Theme.S(100) ? (AppMode.Advanced ? Lang.T("mode_adv") : Lang.T("mode_std")) : "";
+            bMode.Invalidate();
+        }
+
+        /// <summary>Several folders in one chart (advanced): D:\\Photos + E:\\Photos side by side.</summary>
+        void ChooseSeveral()
+        {
+            var list = new List<string>();
+            while (true)
+            {
+                using (var d = new FolderBrowserDialog { Description = Lang.F("multi_pick", list.Count + 1), ShowNewFolderButton = false })
+                {
+                    if (d.ShowDialog(this) != DialogResult.OK) break;
+                    if (!list.Contains(d.SelectedPath)) list.Add(d.SelectedPath);
+                }
+                if (!NeonDialog.Confirm(this, Lang.T("multi_title"), Lang.F("multi_more", string.Join("\n", list.ToArray())), Theme.Pink)) break;
+            }
+            if (list.Count == 1) StartScan(list[0], null);
+            else if (list.Count > 1) StartScan(string.Join("|", list.ToArray()), null);
+        }
+
+        // ---------------- search (Ctrl+F) ----------------
+        void OpenSearch()
+        {
+            if (treeRoot == null || scanner != null) { status.Set(Lang.T("search_need_scan"), null); return; }
+            searchBox.Font = Theme.Font(10f);
+            searchBox.BackColor = Theme.Panel; searchBox.ForeColor = Theme.Text;
+            searchBox.Visible = true;
+            searchBox.BringToFront();
+            searchBox.Focus();
+            searchBox.SelectAll();
+            status.Set(Lang.T("search_help"), null);
+        }
+
+        void CloseSearch()
+        {
+            if (searchBox == null) return;
+            searchBox.Visible = false;
+            if (chart.Marked != null) { chart.Marked = null; chart.Hits = null; chart.Invalidate(); }
+            lastSearch = null;
+            chart.Focus();
+        }
+
+        void RunSearch()
+        {
+            if (chart.Root == null) return;
+            var fs = new FileSearch(searchBox.Text);
+            if (fs.Empty) { CloseSearch(); return; }
+            fs.Run(chart.Root);
+            lastSearch = fs;
+            chart.Marked = fs.Marked();
+            chart.Hits = new HashSet<FsNode>(fs.Found);
+            chart.Invalidate();
+            status.Set(fs.Count == 0 ? Lang.F("search_none", chart.Root.FullPath) : Lang.F("search_found", Theme.Count(fs.Count), Theme.Size(fs.Bytes), chart.Root.FullPath), Lang.T("search_keys"));
+        }
+
+        void ShowSearchList()
+        {
+            var fs = lastSearch;
+            if (fs == null || fs.Found.Count == 0) return;
+            using (var d = new ListDialog(Lang.F("search_title", searchBox.Text), new[] { Lang.T("col_name"), Lang.T("col_size"), Lang.T("col_path") }, new[] { 260, 110, 420 }))
+            {
+                foreach (var f in fs.Found) d.List.Items.Add(new ListViewItem(new[] { (f.IsDir ? "▸ " : "") + f.Name, Theme.Size(f.Size), f.FullPath }) { Tag = f });
+                d.List.DoubleClick += delegate
+                {
+                    if (d.List.SelectedItems.Count == 0) return;
+                    var n = (FsNode)d.List.SelectedItems[0].Tag;
+                    d.Close();
+                    Navigate(n.IsDir ? n : n.Parent, true);
+                    if (!n.IsDir) chart.Select(n);
+                };
+                d.List.MouseClick += delegate(object s2, MouseEventArgs e2)
+                {
+                    if (e2.Button != MouseButtons.Right || d.List.SelectedItems.Count == 0) return;
+                    var item = d.List.SelectedItems[0];
+                    ShowMenu((FsNode)item.Tag, d.List, e2.Location, delegate { d.List.Items.Remove(item); });
+                };
+                d.ShowDialog(this);
+            }
         }
 
         void SelectDrive(string p)
@@ -1099,9 +1237,13 @@ namespace ScanKet
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            // typing in the search box: the form shortcuts (Backspace, Del, +, -, Home) must not fire
+            if (searchBox != null && searchBox.Focused && keyData != (Keys.Control | Keys.F) && keyData != Keys.F3) return base.ProcessCmdKey(ref msg, keyData);
             switch (keyData)
             {
-                case Keys.Escape: if (scanner != null) { scanner.Cancel = true; return true; } break;
+                case Keys.Control | Keys.F: OpenSearch(); return true;
+                case Keys.F3: if (lastSearch != null) ShowSearchList(); else OpenSearch(); return true;
+                case Keys.Escape: if (scanner != null) { scanner.Cancel = true; return true; } if (chart.Marked != null) { CloseSearch(); return true; } break;
                 case Keys.F5: if (scanner == null) Rescan(chart.Root); return true;
                 case Keys.Back: GoUp(); return true;
                 case Keys.Alt | Keys.Left: GoBack(); return true;

@@ -99,6 +99,37 @@ namespace ScanKet
         {
             new Entry
             {
+                Version = "1.4.0", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "Two modes, switched in the header: Standard (everything an ordinary user needs) and Advanced (for administrators and DevOps): size on disk, JSON export, owner and permissions, console here, several folders in one chart, Disk Management, Services and Event Viewer, cloud storage cost in \"Old files\".",
+                            "Два режима, переключатель в шапке: «Стандартный» (всё, что нужно обычному пользователю) и «Расширенный» (для администраторов и DevOps): размер на диске, экспорт JSON, владелец и права, консоль здесь, несколько папок в одной диаграмме, «Управление дисками», «Службы» и «Просмотр событий», стоимость хранения в «Старых файлах».",
+                            "两种模式，在顶部切换：“标准”（普通用户所需的一切）和“高级”（面向管理员和 DevOps）：磁盘占用、JSON 导出、所有者和权限、在此打开控制台、多个文件夹合并到一个图表、磁盘管理、服务和事件查看器，以及“旧文件”中的云存储费用。",
+                            "Dos modos, se cambian en la cabecera: Estándar (todo lo que necesita un usuario normal) y Avanzado (para administradores y DevOps): tamaño en disco, exportación JSON, propietario y permisos, consola aquí, varias carpetas en un gráfico, Administración de discos, Servicios y Visor de eventos, coste de almacenamiento en «Archivos antiguos».",
+                            "Due modalità, si cambiano nell'intestazione: Standard (tutto ciò che serve a un utente normale) e Avanzata (per amministratori e DevOps): dimensione su disco, esportazione JSON, proprietario e permessi, console qui, più cartelle in un grafico, Gestione disco, Servizi e Visualizzatore eventi, costo di archiviazione in «File vecchi».",
+                            "Deux modes, changés dans l'en-tête : Standard (tout ce dont un utilisateur ordinaire a besoin) et Avancé (pour les administrateurs et DevOps) : taille sur le disque, export JSON, propriétaire et autorisations, console ici, plusieurs dossiers dans un graphique, Gestion des disques, Services et Observateur d'événements, coût de stockage dans « Anciens fichiers ».",
+                            "Zwei Modi, umschaltbar in der Kopfzeile: Standard (alles für normale Benutzer) und Erweitert (für Administratoren und DevOps): Größe auf dem Datenträger, JSON-Export, Besitzer und Berechtigungen, Konsole hier, mehrere Ordner in einem Diagramm, Datenträgerverwaltung, Dienste und Ereignisanzeige, Speicherkosten in „Alte Dateien“.",
+                            "두 가지 모드를 머리글에서 전환합니다: 표준(일반 사용자에게 필요한 모든 기능)과 고급(관리자 및 DevOps용): 디스크 사용량, JSON 내보내기, 소유자 및 권한, 여기서 콘솔 열기, 여러 폴더를 한 차트로, 디스크 관리, 서비스, 이벤트 뷰어, \"오래된 파일\"의 클라우드 저장 비용." },
+                    new[] { "Search with Ctrl+F: words in the name (* and ?), size (>100MB, <1KB), extension (*.mp4) and kind (type:video). Everything else on the chart is dimmed, matches glow; F3 opens the list.",
+                            "Поиск по Ctrl+F: слова из имени (* и ?), размер (>100MB, <1KB), расширение (*.mp4) и тип (type:video). Всё остальное на диаграмме приглушается, найденное подсвечивается; F3 – список.",
+                            "Ctrl+F 搜索：名称中的词（* 和 ?）、大小（>100MB、<1KB）、扩展名（*.mp4）和类型（type:video）。图表上其余部分变暗，匹配项高亮；F3 打开列表。",
+                            "Búsqueda con Ctrl+F: palabras del nombre (* y ?), tamaño (>100MB, <1KB), extensión (*.mp4) y tipo (type:video). El resto del gráfico se atenúa y lo encontrado se resalta; F3 abre la lista.",
+                            "Ricerca con Ctrl+F: parole del nome (* e ?), dimensione (>100MB, <1KB), estensione (*.mp4) e tipo (type:video). Il resto del grafico si attenua e i risultati si illuminano; F3 apre l'elenco.",
+                            "Recherche avec Ctrl+F : mots du nom (* et ?), taille (>100MB, <1KB), extension (*.mp4) et type (type:video). Le reste du graphique est atténué, les résultats brillent ; F3 ouvre la liste.",
+                            "Suche mit Strg+F: Wörter im Namen (* und ?), Größe (>100MB, <1KB), Endung (*.mp4) und Art (type:video). Der Rest des Diagramms wird abgedunkelt, Treffer leuchten; F3 öffnet die Liste.",
+                            "Ctrl+F 검색: 이름의 단어(* 와 ?), 크기(>100MB, <1KB), 확장자(*.mp4), 종류(type:video). 차트의 나머지는 흐려지고 결과는 강조됩니다. F3은 목록을 엽니다." },
+                    new[] { "Size on disk next to the file size: sparse, NTFS-compressed and cloud-only (OneDrive) files are shown honestly and are not downloaded. Headless reports for scripts: ScanKet.exe /report:D:\\ /out:report.json (or .csv). The incomplete-scan note no longer covers the chart: it sits beside it or folds into a small chip.",
+                            "Размер на диске рядом с размером файла: разреженные, сжатые NTFS и облачные (OneDrive) файлы показываются честно и не скачиваются. Отчёты без окна для скриптов: ScanKet.exe /report:D:\\ /out:report.json (или .csv). Пометка о неполном скане больше не закрывает диаграмму: она стоит сбоку или сворачивается в маленький значок.",
+                            "文件大小旁显示磁盘占用：稀疏、NTFS 压缩和仅在云端（OneDrive）的文件都会如实显示且不会被下载。供脚本使用的无窗口报告：ScanKet.exe /report:D:\\ /out:report.json（或 .csv）。扫描不完整的提示不再遮挡图表：它显示在旁边或折叠为小标记。",
+                            "Tamaño en disco junto al tamaño del archivo: los archivos dispersos, comprimidos NTFS y solo en la nube (OneDrive) se muestran con honestidad y no se descargan. Informes sin ventana para scripts: ScanKet.exe /report:D:\\ /out:report.json (o .csv). El aviso de análisis incompleto ya no tapa el gráfico: queda al lado o se pliega en una pequeña etiqueta.",
+                            "Dimensione su disco accanto alla dimensione del file: i file sparsi, compressi NTFS e solo cloud (OneDrive) sono mostrati onestamente e non vengono scaricati. Report senza finestra per script: ScanKet.exe /report:D:\\ /out:report.json (o .csv). L'avviso di scansione incompleta non copre più il grafico: sta di lato o si riduce a una piccola etichetta.",
+                            "Taille sur le disque à côté de la taille du fichier : les fichiers fragmentés (sparse), compressés NTFS et uniquement dans le cloud (OneDrive) sont affichés honnêtement et ne sont pas téléchargés. Rapports sans fenêtre pour les scripts : ScanKet.exe /report:D:\\ /out:report.json (ou .csv). L'avis d'analyse incomplète ne masque plus le graphique : il se place à côté ou se replie en une petite pastille.",
+                            "Größe auf dem Datenträger neben der Dateigröße: Sparse-, NTFS-komprimierte und reine Cloud-Dateien (OneDrive) werden ehrlich gezeigt und nicht heruntergeladen. Berichte ohne Fenster für Skripte: ScanKet.exe /report:D:\\ /out:report.json (oder .csv). Der Hinweis auf einen unvollständigen Scan verdeckt das Diagramm nicht mehr: Er steht daneben oder klappt zu einem kleinen Chip zusammen.",
+                            "파일 크기 옆에 디스크 사용량 표시: 스파스, NTFS 압축, 클라우드 전용(OneDrive) 파일을 정직하게 보여 주며 내려받지 않습니다. 스크립트용 창 없는 보고서: ScanKet.exe /report:D:\\ /out:report.json(또는 .csv). 불완전 검사 알림은 더 이상 차트를 가리지 않고 옆에 놓이거나 작은 표시로 접힙니다." }
+                }
+            },
+            new Entry
+            {
                 Version = "1.3.2", Date = "2026-11-29",
                 Items = new[]
                 {

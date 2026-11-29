@@ -309,6 +309,9 @@ namespace ScanKet
                     case "pc": Process.Start("explorer.exe", "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"); break;
                     case "apps": Process.Start("control.exe", "appwiz.cpl"); break;
                     case "mgmt": Process.Start(new ProcessStartInfo("compmgmt.msc") { UseShellExecute = true }); break;
+                    case "diskmgmt": Process.Start(new ProcessStartInfo("diskmgmt.msc") { UseShellExecute = true }); break;
+                    case "services": Process.Start(new ProcessStartInfo("services.msc") { UseShellExecute = true }); break;
+                    case "events": Process.Start(new ProcessStartInfo("eventvwr.msc") { UseShellExecute = true }); break;
                     case "bin": Process.Start("explorer.exe", "::{645FF040-5081-101B-9F08-00AA002F954E}"); break;
                     case "cleanmgr":
                         {

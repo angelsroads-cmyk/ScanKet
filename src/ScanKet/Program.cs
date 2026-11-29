@@ -13,8 +13,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCompany("Igor Ketov")]
 [assembly: System.Reflection.AssemblyCopyright("© 2026 Igor Ketov. All rights reserved.")]
 [assembly: System.Reflection.AssemblyTrademark("ScanKet")]
-[assembly: System.Reflection.AssemblyVersion("1.3.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.2.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.4.0.0")]
 
 namespace ScanKet
 {
@@ -62,7 +62,7 @@ namespace ScanKet
 
     static class Program
     {
-        public const string Version = "1.3.2";
+        public const string Version = "1.4.0";
         public const string Email = "angelsroads@gmail.com";
         public const string BtcAddress = "1CJxmubVycbZM7AofLgFz6E7oCiKajqhg5";
         public const string SpasiboUrl = "https://spasibomir.ru/pay/35492";
@@ -87,6 +87,8 @@ namespace ScanKet
             Theme.SetLight(Settings.Get("theme", "dark") == "light");
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) Theme.Scale = Math.Max(1f, g.DpiX / 96f);
 
+            // headless report for scripts and schedulers: no window, the exit code tells the result
+            if (args.Length > 0 && args[0].StartsWith("/report:", StringComparison.OrdinalIgnoreCase)) { Environment.Exit(Reports.Headless(args)); return; }
             string start = args.Length > 0 ? args[0] : null;
             Application.Run(new MainForm(start));
         }

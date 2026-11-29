@@ -14,6 +14,11 @@ namespace ScanKet
         public FsNode Parent;
         public List<FsNode> Children;   // null for files
         public long Size;
+        /// <summary>Space really taken on the disk: smaller for sparse, NTFS-compressed and cloud-only (OneDrive) files,
+        /// larger for many small files because of the cluster size.</summary>
+        public long Alloc;
+        /// <summary>Root that holds several scanned folders (D:\Photos + E:\Photos); its children carry full paths as names.</summary>
+        public bool IsVirtual;
         public long Files;              // files inside (1 for a file)
         public long Dirs;               // sub-folders inside (not counting itself)
         public bool IsDir;
@@ -35,8 +40,12 @@ namespace ScanKet
                 var parts = new List<string>();
                 FsNode n = this;
                 while (n.Parent != null) { parts.Add(n.Name); n = n.Parent; }
-                var sb = new StringBuilder(n.RootPath.TrimEnd('\\'));
-                for (int i = parts.Count - 1; i >= 0; i--) sb.Append('\\').Append(parts[i]);
+                int last = parts.Count - 1;
+                StringBuilder sb;
+                if (n.IsVirtual) { sb = new StringBuilder(parts[last].TrimEnd('\\')); last--; }
+                else sb = new StringBuilder(n.RootPath.TrimEnd('\\'));
+                for (int i = last; i >= 0; i--) sb.Append('\\').Append(parts[i]);
+                if (sb.Length == 2 && sb[1] == ':') sb.Append('\\');
                 return sb.ToString();
             }
         }
@@ -73,7 +82,7 @@ namespace ScanKet
             if (p == null || p.Children == null) return;
             p.Children.Remove(this);
             long dirs = Dirs + (IsDir ? 1 : 0);
-            for (var a = p; a != null; a = a.Parent) { a.Size -= Size; a.Files -= Files; a.Dirs -= dirs; }
+            for (var a = p; a != null; a = a.Parent) { a.Size -= Size; a.Alloc -= Alloc; a.Files -= Files; a.Dirs -= dirs; }
         }
 
         /// <summary>Replaces this node in its parent by a freshly scanned node.</summary>
@@ -85,8 +94,8 @@ namespace ScanKet
             if (i < 0) return;
             fresh.Parent = p; fresh.Name = Name; fresh.RootPath = null;
             p.Children[i] = fresh;
-            long ds = fresh.Size - Size, df = fresh.Files - Files, dd = fresh.Dirs - Dirs;
-            for (var a = p; a != null; a = a.Parent) { a.Size += ds; a.Files += df; a.Dirs += dd; Scanner.SortChildren(a); }
+            long ds = fresh.Size - Size, da = fresh.Alloc - Alloc, df = fresh.Files - Files, dd = fresh.Dirs - Dirs;
+            for (var a = p; a != null; a = a.Parent) { a.Size += ds; a.Alloc += da; a.Files += df; a.Dirs += dd; Scanner.SortChildren(a); }
         }
     }
 
@@ -110,6 +119,14 @@ namespace ScanKet
         static extern bool FindNextFileW(IntPtr h, out WIN32_FIND_DATA data);
         [DllImport("kernel32.dll")]
         static extern bool FindClose(IntPtr h);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern uint GetCompressedFileSizeW(string name, out uint high);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool GetDiskFreeSpaceW(string root, out uint sectorsPerCluster, out uint bytesPerSector, out uint freeClusters, out uint totalClusters);
+
+        // sparse, compressed, offline, recall-on-open, recall-on-data-access (cloud placeholders): ask Windows for the real allocation
+        const uint ATTR_SPECIAL_ALLOC = 0x200 | 0x800 | 0x1000 | 0x40000 | 0x400000;
+        long cluster = 4096;
 
         const uint ATTR_DIR = 0x10, ATTR_REPARSE = 0x400;
         static readonly IntPtr INVALID = new IntPtr(-1);
@@ -128,13 +145,40 @@ namespace ScanKet
             return @"\\?\" + p;
         }
 
+        /// <summary>Several folders at once ("D:\\Photos|E:\\Photos"): a virtual root holds them side by side.</summary>
         public FsNode Scan(string path)
+        {
+            if (path.IndexOf('|') < 0) return ScanOne(path);
+            var parts = path.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries);
+            var root = new FsNode { IsDir = true, IsVirtual = true, RootPath = path, Name = string.Join(" + ", parts), Children = new List<FsNode>() };
+            foreach (var part in parts)
+            {
+                if (Cancel) break;
+                var c = ScanOne(part);
+                c.Parent = root; c.Name = c.RootPath; c.RootPath = null;
+                root.Children.Add(c);
+                root.Size += c.Size; root.Alloc += c.Alloc; root.Files += c.Files; root.Dirs += c.Dirs + 1;
+            }
+            SortChildren(root);
+            return root;
+        }
+
+        FsNode ScanOne(string path)
         {
             string full = path;
             try { full = Path.GetFullPath(path); } catch { }
             if (full.Length > 3) full = full.TrimEnd('\\');
             var root = new FsNode { IsDir = true, RootPath = full, Name = full };
             try { root.WriteTime = Directory.GetLastWriteTimeUtc(full).ToFileTimeUtc(); } catch { }
+            cluster = 4096;
+            try
+            {
+                string vol = Path.GetPathRoot(full);
+                if (!vol.EndsWith("\\")) vol += "\\";
+                uint spc, bps, fc, tc;
+                if (GetDiskFreeSpaceW(vol, out spc, out bps, out fc, out tc) && spc > 0 && bps > 0) cluster = (long)spc * bps;
+            }
+            catch { }
             ScanDir(root, full);
             return root;
         }
@@ -172,7 +216,14 @@ namespace ScanKet
                     else
                     {
                         long size = ((long)d.nFileSizeHigh << 32) | d.nFileSizeLow;
-                        node.Children.Add(new FsNode { Name = name, Parent = node, Size = size, Files = 1, WriteTime = wt });
+                        long alloc = (size + cluster - 1) / cluster * cluster;
+                        if ((d.dwFileAttributes & ATTR_SPECIAL_ALLOC) != 0)
+                        {
+                            // does not open the file, so cloud-only files are not downloaded
+                            uint hi; uint lo = GetCompressedFileSizeW(LongPath(path.TrimEnd('\\') + "\\" + name), out hi);
+                            if (lo != 0xFFFFFFFF || Marshal.GetLastWin32Error() == 0) alloc = Math.Min(alloc, ((long)hi << 32) | lo);
+                        }
+                        node.Children.Add(new FsNode { Name = name, Parent = node, Size = size, Alloc = alloc, Files = 1, WriteTime = wt });
                         Interlocked.Increment(ref FilesDone);
                         Interlocked.Add(ref BytesDone, size);
                     }
@@ -185,13 +236,13 @@ namespace ScanKet
                 if (Cancel) break;
                 ScanDir(c, path.TrimEnd('\\') + "\\" + c.Name);
             }
-            long s = 0, f = 0, dirs = 0;
+            long s = 0, f = 0, dirs = 0, al = 0;
             foreach (var c in node.Children)
             {
-                s += c.Size; f += c.Files;
+                s += c.Size; f += c.Files; al += c.Alloc;
                 if (c.IsDir) dirs += c.Dirs + 1;
             }
-            node.Size = s; node.Files = f; node.Dirs = dirs;
+            node.Size = s; node.Files = f; node.Dirs = dirs; node.Alloc = al;
             SortChildren(node);
         }
 

@@ -363,6 +363,20 @@ namespace ScanKet
                     Theme.Font(8.5f), Theme.Text, new RectangleF(x, y, w, Theme.Sf(18)));
                 y += Theme.Sf(19);
             }
+            {
+                // size on the disk: shown when it differs much (sparse, compressed, cloud-only files) or in the advanced mode
+                long alloc = n.Alloc;
+                if (n.IsGroup && n.GroupItems != null) { alloc = 0; foreach (var gi in n.GroupItems) alloc += gi.Alloc; }
+                long diff = Math.Abs(alloc - n.Size);
+                bool big = diff > 10L * 1024 * 1024 && diff > n.Size / 10;
+                if (AppMode.Advanced || big)
+                {
+                    string t = Lang.F("ondisk", Theme.Size(alloc));
+                    if (alloc < n.Size && big) t += "  ·  " + Lang.T("ondisk_less");
+                    Theme.Text1(g, t, Theme.Font(8.5f, big), big ? (alloc < n.Size ? Theme.Lime : Theme.Orange) : Theme.TextDim, new RectangleF(x, y, w, Theme.Sf(18)));
+                    y += Theme.Sf(19);
+                }
+            }
             if (n.Modified != DateTime.MinValue)
             {
                 Theme.Text1(g, Lang.T("modified") + ": " + n.Modified.ToString("g"), Theme.Font(8.5f), Theme.TextDim, new RectangleF(x, y, w, Theme.Sf(18)));

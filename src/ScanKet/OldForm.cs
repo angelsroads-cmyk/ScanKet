@@ -20,6 +20,10 @@ namespace ScanKet
         static readonly string[] Sorts = { "size", "age", "name", "folder" };
         const int MaxShown = 5000;
 
+        // cloud storage price, US dollars per TB per month (cheap archive tiers … hot storage)
+        static readonly double[] Prices = { 1, 2, 5, 7, 10, 20, 23 };
+        int priceIdx;
+        NeonButton bPrice;
         readonly ListView folders, list;
         readonly NeonButton bAdd, bRemove, bYears, bMin, bKind, bStart, bJournal, bSort, bAll, bNone, bCsv, bTarget, bCopy, bMove;
         readonly NeonCheck cSystem;
@@ -75,6 +79,9 @@ namespace ScanKet
             bAll = Btn(IconKind.Check, Theme.Cyan, Lang.T("ol_all"));
             bNone = Btn(IconKind.Minus, Theme.Cyan, Lang.T("ol_none"));
             bCsv = Btn(IconKind.None, Theme.Purple, "CSV");
+            bPrice = Btn(IconKind.None, Theme.Yellow, "");
+            bPrice.Visible = AppMode.Advanced;
+            priceIdx = Clamp(Settings.GetInt("ol_price", 2), Prices.Length);
             bTarget = Btn(IconKind.Folder, Theme.Pink, "");
             bCopy = Btn(IconKind.Box, Theme.Cyan, Lang.T("ol_copy"));
             bMove = Btn(IconKind.Box, Theme.Orange, Lang.T("ol_move"));
@@ -113,6 +120,8 @@ namespace ScanKet
             bCopy.Click += delegate { Act(false); };
             bMove.Click += delegate { Act(true); };
             bCsv.Click += delegate { TableExport.SaveCsv(list, this, "ScanKet_old_files.csv"); };
+            bPrice.MouseUp += delegate(object s2, MouseEventArgs e2) { priceIdx = Wrap(priceIdx + (e2.Button == MouseButtons.Right ? -1 : 1), Prices.Length); Settings.Set("ol_price", priceIdx); Settings.Save(); UpdateTexts(); };
+            tips.SetToolTip(bPrice, Lang.T("ol_price_tip"));
             list.DoubleClick += delegate
             {
                 if (list.SelectedItems.Count == 0) return;
@@ -159,6 +168,7 @@ namespace ScanKet
             bMin.Text = Lang.F("du_min", MinSizes[minIdx] == 0 ? Lang.T("ol_any") : Theme.Size(MinSizes[minIdx]));
             bKind.Text = Lang.F("du_kind", Lang.T("du_kind_" + KindsList[kindIdx]));
             bSort.Text = Lang.F("du_sort", Lang.T("ol_sort_" + Sorts[sortIdx]));
+            if (bPrice != null) bPrice.Text = Lang.F("ol_price", Prices[priceIdx].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
             bTarget.Text = string.IsNullOrEmpty(target) ? Lang.T("ol_target_pick") : Lang.F("ol_target", target);
             bStart.Text = Busy ? Lang.T("stop") : Lang.T("ol_start");
             bStart.Icon = Busy ? IconKind.Stop : IconKind.Box;
@@ -434,6 +444,13 @@ namespace ScanKet
             else NeonDialog.Info(this, Lang.T("ol_title"), text, skipped > 0 ? Theme.Orange : Theme.Lime);
         }
 
+        /// <summary>What keeping these bytes in the cloud costs, at the price chosen on the chip.</summary>
+        string Money(long bytes, int months)
+        {
+            double v = bytes / 1099511627776.0 * Prices[priceIdx] * months;
+            return "$" + v.ToString(v < 10 ? "0.00" : "0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         void SetMessage(string m, Color c) { message = m ?? ""; messageColor = c; Invalidate(); }
 
         // ---------------- layout / painting ----------------
@@ -472,6 +489,7 @@ namespace ScanKet
             int x = pad;
             for (int i = 0; i < tool.Length; i++) { tool[i].SetBounds(x, ToolY, Theme.S(tw[i]), bh); x += Theme.S(tw[i]) + gap; }
             bCsv.SetBounds(W - pad - Theme.S(80), ToolY, Theme.S(80), bh);
+            bPrice.SetBounds(bCsv.Left - gap - Theme.S(230), ToolY, Theme.S(230), bh);
             list.SetBounds(pad, ListY, W - 2 * pad, Math.Max(Theme.S(80), BottomY - ListY - gap));
             NeonList.Fit(list, 1);
 
@@ -549,7 +567,7 @@ namespace ScanKet
             int n; long bytes;
             Count(out n, out bytes);
             if (files != null)
-                Theme.Text1(g, Lang.F("ol_selected", Theme.Count(n), Theme.Size(bytes)), Theme.Font(10f, true), n > 0 ? Theme.Orange : Theme.TextDim,
+                Theme.Text1(g, Lang.F("ol_selected", Theme.Count(n), Theme.Size(bytes)) + (AppMode.Advanced && bytes > 0 ? "  ·  " + Lang.F("ol_cost", Money(bytes, 1), Money(bytes, 12)) : ""), Theme.Font(10f, true), n > 0 ? Theme.Orange : Theme.TextDim,
                     new RectangleF(pad, ClientSize.Height - pad - Theme.Sf(40), bTarget.Left - pad - Theme.Sf(10), Theme.Sf(40)));
         }
 

@@ -54,6 +54,8 @@ namespace ScanKet
         public string Notice;
         /// <summary>Text of the empty chart instead of "choose a drive" (e.g. after a drive was picked).</summary>
         public string EmptyHint;
+        /// <summary>Search result: matches and the folders leading to them stay bright, the rest is dimmed. null = no search.</summary>
+        public HashSet<FsNode> Marked, Hits;
         public Color NoticeColor = Color.Orange;
         float radar;
 
@@ -370,6 +372,19 @@ namespace ScanKet
             }
             else if (cache != null) g.DrawImageUnscaled(cache, 0, 0);
 
+            if (anim >= 1f && Marked != null)
+            {
+                using (var dim = new SolidBrush(Theme.A(Theme.Bg, Theme.Light ? 200 : 185)))
+                    foreach (var ring in rings)
+                        foreach (var sg in ring)
+                        {
+                            bool on = Marked.Contains(sg.Node);
+                            if (!on && sg.Node.IsGroup && sg.Node.GroupItems != null)
+                                foreach (var gi in sg.Node.GroupItems) if (Marked.Contains(gi)) { on = true; break; }
+                            if (!on) g.FillPath(dim, sg.Path);
+                            else if (Hits != null && Hits.Contains(sg.Node)) Theme.Glow(g, sg.Path, Theme.Yellow, Theme.Sf(1.4f), 80);
+                        }
+            }
             if (anim >= 1f)
             {
                 if (selected != null) { var s = Find(selected); if (s != null) Highlight(g, s, Theme.Yellow, false); }
@@ -381,20 +396,75 @@ namespace ScanKet
             if (hover != null && anim >= 1f) DrawTip(g, hover.Node);
         }
 
+        /// <summary>Short form of the notice for the collapsed chip, e.g. "Incomplete scan: ≈27%".</summary>
+        public string NoticeShort;
+        public bool NoticeCollapsed;
+        RectangleF noticeRect;
+
+        /// <summary>The notice never covers the chart: it sits in the free strip left of the circle as a tall narrow
+        /// block; when that strip is too narrow (or the user collapsed it) it becomes a small chip that opens on click.</summary>
         void DrawNotice(Graphics g)
         {
+            noticeRect = RectangleF.Empty;
             if (string.IsNullOrEmpty(Notice)) return;
-            float w = Math.Min(Width - Theme.Sf(16), Theme.Sf(560));
+            float m = Theme.Sf(8);
+            float free = center.X - rOuter - 2 * m;
             var f = Theme.Font(8.5f, true);
-            float h = Math.Min(Theme.Sf(80), g.MeasureString(Notice, f, (int)(w - Theme.Sf(44))).Height + Theme.Sf(14));
-            var r = new RectangleF(Theme.Sf(8), Theme.Sf(6), w, h);
-            using (var p = Theme.Round(r, Theme.Sf(8)))
+            // NoticeCollapsed is the user's toggle: with room at the side the block is open by default, without room the chip is
+            bool room = free >= Theme.Sf(170);
+            if (room && !NoticeCollapsed)
             {
-                using (var b = new SolidBrush(Theme.A(Theme.Bg, 225))) g.FillPath(b, p);
+                float w = Math.Min(free, Theme.Sf(300));
+                float th = g.MeasureString(Notice, f, (int)(w - Theme.Sf(22))).Height;
+                var r = new RectangleF(m, m, w, th + Theme.Sf(48));
+                using (var p = Theme.Round(r, Theme.Sf(8)))
+                {
+                    using (var bb = new SolidBrush(Theme.A(Theme.Bg, 230))) g.FillPath(bb, p);
+                    Theme.Glow(g, p, NoticeColor, 1.2f, 60);
+                }
+                Theme.Text1(g, "⚠  " + (NoticeShort ?? ""), Theme.Font(9.5f, true), NoticeColor, new RectangleF(r.X + Theme.Sf(10), r.Y + Theme.Sf(6), w - Theme.Sf(20), Theme.Sf(22)));
+                Theme.TextWrap(g, Notice, f, Theme.Text, new RectangleF(r.X + Theme.Sf(10), r.Y + Theme.Sf(30), w - Theme.Sf(20), th + Theme.Sf(4)));
+                Theme.Text1(g, "▴", Theme.Font(9f, true), Theme.TextDim, new RectangleF(r.Right - Theme.Sf(24), r.Y + Theme.Sf(5), Theme.Sf(18), Theme.Sf(20)), StringAlignment.Center);
+                noticeRect = r;
+                return;
+            }
+            if (!room && NoticeCollapsed)
+            {
+                // no room at the side: the opened notice is an overlay the user asked for, closed by another click
+                float w = Math.Min(Width - 2 * m, Theme.Sf(520));
+                float th = g.MeasureString(Notice, f, (int)(w - Theme.Sf(22))).Height;
+                var r = new RectangleF(m, m, w, th + Theme.Sf(48));
+                using (var p = Theme.Round(r, Theme.Sf(8)))
+                {
+                    using (var bb = new SolidBrush(Theme.A(Theme.Bg, 240))) g.FillPath(bb, p);
+                    Theme.Glow(g, p, NoticeColor, 1.2f, 60);
+                }
+                Theme.Text1(g, "⚠  " + (NoticeShort ?? ""), Theme.Font(9.5f, true), NoticeColor, new RectangleF(r.X + Theme.Sf(10), r.Y + Theme.Sf(6), w - Theme.Sf(20), Theme.Sf(22)));
+                Theme.TextWrap(g, Notice, f, Theme.Text, new RectangleF(r.X + Theme.Sf(10), r.Y + Theme.Sf(30), w - Theme.Sf(20), th + Theme.Sf(4)));
+                Theme.Text1(g, "▴", Theme.Font(9f, true), Theme.TextDim, new RectangleF(r.Right - Theme.Sf(24), r.Y + Theme.Sf(5), Theme.Sf(18), Theme.Sf(20)), StringAlignment.Center);
+                noticeRect = r;
+                return;
+            }
+            string chip = "⚠  " + (NoticeShort ?? "") + "  ▾";
+            var cf = Theme.Font(9f, true);
+            float cw = Math.Min(Width - 2 * m, g.MeasureString(chip, cf).Width + Theme.Sf(20));
+            var cr = new RectangleF(m, m, cw, Theme.Sf(28));
+            using (var p = Theme.Round(cr, Theme.Sf(14)))
+            {
+                using (var bb = new SolidBrush(Theme.A(Theme.Bg, 230))) g.FillPath(bb, p);
                 Theme.Glow(g, p, NoticeColor, 1.2f, 60);
             }
-            Theme.Text1(g, "⚠", Theme.Font(12f, true), NoticeColor, new RectangleF(r.X + Theme.Sf(8), r.Y, Theme.Sf(26), r.Height));
-            Theme.TextWrap(g, Notice, f, NoticeColor, new RectangleF(r.X + Theme.Sf(34), r.Y + Theme.Sf(7), r.Width - Theme.Sf(44), r.Height - Theme.Sf(10)));
+            Theme.Text1(g, chip, cf, NoticeColor, cr, StringAlignment.Center);
+            noticeRect = cr;
+        }
+
+        /// <summary>A click on the notice opens or collapses it.</summary>
+        bool NoticeClick(Point p)
+        {
+            if (noticeRect.IsEmpty || !noticeRect.Contains(p)) return false;
+            NoticeCollapsed = !NoticeCollapsed;
+            Invalidate();
+            return true;
         }
 
         /// <summary>Share of the expected bytes already scanned (0..0.99 while scanning), or -1 when unknown.</summary>
@@ -608,6 +678,7 @@ namespace ScanKet
 
         protected override void OnMouseClick(MouseEventArgs e)
         {
+            if (e.Button == MouseButtons.Left && !Scanning && NoticeClick(e.Location)) return;
             base.OnMouseClick(e);
             if (Scanning || root == null) return;
             bool c;

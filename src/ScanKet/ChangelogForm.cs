@@ -99,6 +99,29 @@ namespace ScanKet
         {
             new Entry
             {
+                Version = "1.3.1", Date = "2026-11-29",
+                Items = new[]
+                {
+                    new[] { "New: \"What changed\" (Δ button). After every complete scan ScanKet keeps a small snapshot (folder sizes and files of 10 MB and more, only on this computer). Next time it shows which folders grew or shrank, by how much, and what is new or gone – right in the status bar and in a separate window.",
+                            "Новое: «Что изменилось» (кнопка Δ). После каждого полного сканирования ScanKet сохраняет небольшой снимок (размеры папок и файлы от 10 МБ, только на этом компьютере). В следующий раз он показывает, какие папки выросли или уменьшились, на сколько, что появилось и что исчезло – сразу в строке состояния и в отдельном окне.",
+                            "新增：“有何变化”（Δ 按钮）。每次完整扫描后 ScanKet 会保存一个小快照（文件夹大小和 10 MB 以上的文件，仅保存在本机）。下次扫描时会在状态栏和单独窗口中显示哪些文件夹变大或变小、变化多少、新增或消失了什么。",
+                            "Nuevo: «Qué ha cambiado» (botón Δ). Tras cada análisis completo ScanKet guarda una pequeña instantánea (tamaños de carpetas y archivos de 10 MB o más, solo en este equipo). La próxima vez muestra qué carpetas crecieron o disminuyeron, cuánto y qué es nuevo o desapareció, en la barra de estado y en una ventana aparte.",
+                            "Nuovo: «Cosa è cambiato» (pulsante Δ). Dopo ogni scansione completa ScanKet salva una piccola istantanea (dimensioni delle cartelle e file da 10 MB in su, solo su questo computer). La volta successiva mostra quali cartelle sono cresciute o diminuite, di quanto e cosa è nuovo o sparito, nella barra di stato e in una finestra a parte.",
+                            "Nouveau : « Ce qui a changé » (bouton Δ). Après chaque analyse complète, ScanKet garde un petit instantané (tailles des dossiers et fichiers de 10 Mo et plus, uniquement sur cet ordinateur). La fois suivante, il montre quels dossiers ont grossi ou diminué, de combien, et ce qui est nouveau ou a disparu – dans la barre d'état et dans une fenêtre dédiée.",
+                            "Neu: „Was hat sich geändert“ (Δ-Schaltfläche). Nach jedem vollständigen Scan speichert ScanKet einen kleinen Schnappschuss (Ordnergrößen und Dateien ab 10 MB, nur auf diesem Computer). Beim nächsten Mal zeigt es, welche Ordner gewachsen oder geschrumpft sind, um wie viel und was neu oder verschwunden ist – in der Statusleiste und in einem eigenen Fenster.",
+                            "새 기능: \"무엇이 바뀌었나\"(Δ 버튼). 전체 검사 후 ScanKet이 작은 스냅샷(폴더 크기와 10MB 이상 파일, 이 컴퓨터에만 저장)을 보관합니다. 다음 검사 때 어떤 폴더가 얼마나 커지거나 작아졌는지, 무엇이 새로 생기거나 사라졌는지 상태 표시줄과 별도 창에서 보여 줍니다." },
+                    new[] { "Two views: \"by folders\" (go deeper with a double click) and \"where exactly\" – the folders and big files that changed themselves. Compare with any of the last 20 snapshots, show a folder on the chart, export to CSV. Folder and drive menus: \"What changed here…\"; command line: ScanKet.exe /diff:D:\\. The toolbar groups are now separated by dividers.",
+                            "Два вида: «по папкам» (двойной клик – глубже) и «где именно» – папки и большие файлы, которые изменились сами. Сравнение с любым из последних 20 снимков, переход к папке на диаграмме, выгрузка в CSV. В меню папки и диска – «Что изменилось здесь…», в командной строке – ScanKet.exe /diff:D:\\. Группы кнопок на панели теперь разделены.",
+                            "两种视图：“按文件夹”（双击进入下一层）和“具体位置”– 自身发生变化的文件夹和大文件。可与最近 20 个快照中的任意一个对比，在图表中定位文件夹，导出 CSV。文件夹和磁盘菜单新增“此处有何变化…”，命令行：ScanKet.exe /diff:D:\\。工具栏按钮组之间新增分隔线。",
+                            "Dos vistas: «por carpetas» (doble clic para bajar) y «dónde exactamente»: las carpetas y archivos grandes que cambiaron por sí mismos. Comparación con cualquiera de las últimas 20 instantáneas, ir a la carpeta en el gráfico, exportar a CSV. Menús de carpeta y unidad: «Qué cambió aquí…»; línea de comandos: ScanKet.exe /diff:D:\\. Los grupos de botones de la barra ahora están separados.",
+                            "Due viste: «per cartelle» (doppio clic per scendere) e «dove esattamente»: le cartelle e i file grandi cambiati di per sé. Confronto con una qualsiasi delle ultime 20 istantanee, vai alla cartella nel grafico, esporta in CSV. Menu di cartella e unità: «Cosa è cambiato qui…»; riga di comando: ScanKet.exe /diff:D:\\. I gruppi di pulsanti della barra ora sono separati.",
+                            "Deux vues : « par dossiers » (double-clic pour descendre) et « où exactement » – les dossiers et gros fichiers qui ont changé eux-mêmes. Comparaison avec l'un des 20 derniers instantanés, affichage du dossier sur le graphique, export CSV. Menus dossier et disque : « Ce qui a changé ici… » ; ligne de commande : ScanKet.exe /diff:D:\\. Les groupes de boutons de la barre sont désormais séparés.",
+                            "Zwei Ansichten: „nach Ordnern“ (Doppelklick geht tiefer) und „wo genau“ – Ordner und große Dateien, die sich selbst geändert haben. Vergleich mit einem der letzten 20 Schnappschüsse, Ordner im Diagramm zeigen, CSV-Export. Ordner- und Laufwerksmenü: „Was hat sich hier geändert…“; Befehlszeile: ScanKet.exe /diff:D:\\. Die Schaltflächengruppen der Leiste sind jetzt durch Trennlinien getrennt.",
+                            "두 가지 보기: \"폴더별\"(두 번 클릭하면 하위로)과 \"정확한 위치\" – 직접 바뀐 폴더와 큰 파일. 최근 스냅샷 20개 중 아무거나와 비교, 차트에서 폴더 보기, CSV 내보내기. 폴더 및 드라이브 메뉴에 \"여기서 바뀐 것…\", 명령줄 ScanKet.exe /diff:D:\\. 도구 모음 버튼 그룹 사이에 구분선이 추가되었습니다." }
+                }
+            },
+            new Entry
+            {
                 Version = "1.3.0", Date = "2026-11-29",
                 Items = new[]
                 {

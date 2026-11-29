@@ -16,9 +16,10 @@ namespace ScanKet
         readonly string startPath;
         readonly NeonButton bLang, bAdmin, bAbout, bFolder, bTheme;
         readonly NeonButton bBack, bFwd, bUp, bHome, bRefresh, bDelete, bDelInfo, bSum, bLess, bMore;
-        int delSepX = -1;
+        int delSepX = -1, toolSepX = -1, viewSepX = -1;
+        string lastSnapFile;   // snapshot saved after the last complete scan
         readonly NeonButton bPc, bCleanMgr, bApps, bMgmt, bBin;
-        readonly NeonButton bHealth, bPerf, bClean, bOptimize, bDupes, bOld;
+        readonly NeonButton bHealth, bPerf, bClean, bOptimize, bDupes, bOld, bDiff;
         /// <summary>Accent of every themed control, re-read after a day/night switch.</summary>
         readonly List<KeyValuePair<Control, Func<Color>>> accents = new List<KeyValuePair<Control, Func<Color>>>();
         readonly bool isAdmin;
@@ -74,6 +75,7 @@ namespace ScanKet
             bSum = Btn(IconKind.Sigma, delegate { return Theme.Pink; }); bSum.Toggle = true;
             bLess = Btn(IconKind.Minus, delegate { return Theme.Purple; });
             bMore = Btn(IconKind.Plus, delegate { return Theme.Purple; });
+            bDiff = Btn(IconKind.Delta, delegate { return Theme.Yellow; });
             bPc = Btn(IconKind.Computer, delegate { return Theme.Cyan; });
             bCleanMgr = Btn(IconKind.DiskClean, delegate { return Theme.Pink; });
             bApps = Btn(IconKind.Apps, delegate { return Theme.Orange; });
@@ -138,6 +140,7 @@ namespace ScanKet
             bSum.Click += delegate { chart.Summarize = bSum.Checked; };
             bLess.Click += delegate { chart.SetDepth(chart.MaxDepth - 1); };
             bMore.Click += delegate { chart.SetDepth(chart.MaxDepth + 1); };
+            bDiff.Click += delegate { ShowDiff(chart.Root != null ? chart.Root.FullPath : null); };
             drives.DriveClicked += delegate(string p) { StartScan(p, null); };
             crumbs.NodeClicked += delegate(FsNode n) { Navigate(n, true); };
             chart.Drill += delegate(FsNode n) { Navigate(n, true); };
@@ -237,6 +240,7 @@ namespace ScanKet
             tips.SetToolTip(bSum, Lang.T("summarize"));
             tips.SetToolTip(bLess, Lang.T("depth_less"));
             tips.SetToolTip(bMore, Lang.T("depth_more"));
+            tips.SetToolTip(bDiff, Lang.T("df_tip"));
             tips.SetToolTip(bTheme, Lang.T(Theme.Light ? "theme_dark" : "theme_light"));
             tips.SetToolTip(bPc, Lang.T("q_pc"));
             tips.SetToolTip(bCleanMgr, Lang.T("q_cleanmgr"));
@@ -280,7 +284,7 @@ namespace ScanKet
             int x = cx;
             // toolbar: 6 navigation + 3 view buttons on the left, 5 quick Windows buttons on the right; shrink when narrow
             // toolbar: 5 navigation + 3 view buttons, then (apart) delete + (i), and 5 quick Windows buttons on the right
-            int tb = Math.Max(Theme.S(28), Math.Min(bs, (int)((cw - 24 * gap) / 14.6f)));
+            int tb = Math.Max(Theme.S(28), Math.Min(bs, (int)((cw - 25 * gap) / 15.6f)));
             int ty0 = top + (bs - tb) / 2;
             // disk tools above the drive list, same size as the toolbar buttons
             int lx = pad;
@@ -288,13 +292,14 @@ namespace ScanKet
             int tl = Math.Min(tb, (leftW - (tools.Length - 1) * gap) / tools.Length), tly = top + (bs - tl) / 2;
             foreach (var b in tools)
             { b.SetBounds(lx, tly, tl, tl); lx += tl + gap; }
+            toolSepX = (pad + leftW + cx) / 2;   // between the disk tools and the navigation buttons
             int dTop = top + bs + gap;
             drives.SetBounds(pad, dTop, leftW, bottom - dTop - folderH - pad);
             bFolder.SetBounds(pad, bottom - folderH, leftW, folderH);
             foreach (var b in new[] { bBack, bFwd, bUp, bHome, bRefresh })
             { b.SetBounds(x, ty0, tb, tb); x += tb + gap; }
-            x += gap * 3;
-            foreach (var b in new[] { bSum, bLess, bMore })
+            x += gap; viewSepX = x + gap / 2; x += gap * 2;
+            foreach (var b in new[] { bSum, bLess, bMore, bDiff })
             { b.SetBounds(x, ty0, tb, tb); x += tb + gap; }
             // the only destructive button stands apart, behind a divider, with its own (i)
             x += gap * 2; delSepX = x; x += gap * 3;
@@ -327,6 +332,10 @@ namespace ScanKet
             if (delSepX > 0)
                 using (var pen = new Pen(Theme.A(Theme.Red, 110), Theme.Sf(1.5f)))
                     g.DrawLine(pen, delSepX, bDelete.Top + Theme.S(6), delSepX, bDelete.Bottom - Theme.S(6));
+            // plain group dividers (the red one above marks the destructive button only)
+            using (var pen = new Pen(Theme.A(Theme.Purple, 150), Theme.Sf(1.5f)))
+                foreach (int divX in new[] { toolSepX, viewSepX })
+                    if (divX > 0) g.DrawLine(pen, divX, bBack.Top + Theme.S(6), divX, bBack.Bottom - Theme.S(6));
             int headerH = Theme.S(64);
             var hr = new Rectangle(0, 0, ClientSize.Width, headerH);
             using (var b = new LinearGradientBrush(new Rectangle(0, 0, ClientSize.Width, headerH + 1), Theme.Bg2, Theme.Bg, LinearGradientMode.Vertical)) g.FillRectangle(b, hr);
@@ -448,6 +457,7 @@ namespace ScanKet
             long files = Interlocked.Read(ref sc.FilesDone);
             if (secs > 0.05) msg += "  ·  " + Lang.F("scan_rate", Theme.Count((long)(files / secs)));
             if (sc.Errors > 0) msg += "  ·  " + Lang.F("denied", sc.Errors);
+            if (!sc.Cancel) msg += SaveSnapshot();
             status.Set(msg, Lang.T("hint"));
             drives.Reload();
             if (!sc.Cancel) MeasureRead(r, msg);
@@ -631,6 +641,7 @@ namespace ScanKet
                 Add(m, Lang.T("m_types"), null, delegate { ShowTypes(n); });
                 Add(m, Lang.T("m_dupes"), null, delegate { ShowDupes(n.FullPath); });
                 Add(m, Lang.T("m_old"), null, delegate { ShowOld(n.FullPath); });
+                Add(m, Lang.T("m_diff"), null, delegate { ShowDiff(n.FullPath); });
                 Add(m, Lang.T("m_export"), null, delegate { FileOps.ExportCsv(n, this); });
             }
             else if (!dir)
@@ -774,6 +785,7 @@ namespace ScanKet
             Add(m, Lang.T("m_perf"), null, delegate { ShowPerf(path); });
             Add(m, Lang.T("m_optimize"), null, delegate { ShowOptimizer(path); });
             Add(m, Lang.T("m_old_drive"), null, delegate { ShowOld(path); });
+            Add(m, Lang.T("m_diff_drive"), null, delegate { ShowDiff(path); });
             m.Items.Add(new ToolStripSeparator());
             Add(m, Lang.T("m_props"), null, delegate { FileOps.Properties(new FsNode { Name = path, RootPath = path }, this); });
             m.Show(drives, p);
@@ -794,6 +806,63 @@ namespace ScanKet
         {
             using (var f = new DupForm(folder)) f.ShowDialog(this);
             if (treeRoot != null) status.Set(Lang.T("refresh_hint"), null);
+        }
+
+        /// <summary>After a complete scan: keep a snapshot of the whole tree and tell how much it changed since the last one.</summary>
+        string SaveSnapshot()
+        {
+            if (treeRoot == null) return "";
+            string root = treeRoot.FullPath, hint = "";
+            try
+            {
+                var now = DateTime.Now;
+                SnapInfo prev = null;
+                foreach (var s in Snapshots.List(root)) if ((now - s.Time).TotalHours >= 1) { prev = s; break; }
+                if (prev != null) hint = "  ·  " + Lang.F("df_status", prev.Time.ToString("d"), DiffForm.Signed(treeRoot.Size - prev.Size));
+                var tree = Snapshots.FromTree(treeRoot);
+                long dirs = treeRoot.Dirs;
+                var t = new Thread(delegate()
+                {
+                    string f = null;
+                    try { f = Snapshots.Save(root, tree, dirs, now); } catch { }
+                    if (f != null) try { BeginInvoke((MethodInvoker)delegate { if (treeRoot != null && treeRoot.FullPath == root) lastSnapFile = f; }); } catch { }
+                });
+                t.IsBackground = true;
+                t.Priority = ThreadPriority.BelowNormal;
+                lastSnapFile = null;
+                t.Start();
+            }
+            catch { }
+            return hint;
+        }
+
+        void ShowDiff(string folder)
+        {
+            if (string.IsNullOrEmpty(folder)) folder = treeRoot != null ? treeRoot.FullPath : null;
+            if (string.IsNullOrEmpty(folder)) { NeonDialog.Info(this, Lang.T("df_title"), Lang.T("df_need_scan"), Theme.Yellow); return; }
+            string r = treeRoot != null ? treeRoot.FullPath.TrimEnd('\\') : null;
+            bool inTree = r != null && scanner == null && (string.Equals(folder.TrimEnd('\\'), r, StringComparison.OrdinalIgnoreCase)
+                || folder.StartsWith(r + "\\", StringComparison.OrdinalIgnoreCase));
+            Action<string> show = delegate(string path) { var n = FindNode(path); if (n != null) Navigate(n.IsDir ? n : n.Parent, true); };
+            using (var f = inTree ? new DiffForm(treeRoot.FullPath, treeRoot, lastSnapFile, folder, show) : new DiffForm(folder, null, null, null, null))
+                f.ShowDialog(this);
+        }
+
+        FsNode FindNode(string path)
+        {
+            if (treeRoot == null || string.IsNullOrEmpty(path)) return null;
+            string r = treeRoot.FullPath.TrimEnd('\\');
+            if (string.Equals(path.TrimEnd('\\'), r, StringComparison.OrdinalIgnoreCase)) return treeRoot;
+            if (!path.StartsWith(r + "\\", StringComparison.OrdinalIgnoreCase)) return null;
+            var n = treeRoot;
+            foreach (var part in path.Substring(r.Length + 1).Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                FsNode next = null;
+                if (n.Children != null) foreach (var c in n.Children) if (string.Equals(c.Name, part, StringComparison.OrdinalIgnoreCase)) { next = c; break; }
+                if (next == null) return n;
+                n = next;
+            }
+            return n;
         }
 
         void ShowOld(string folder)
@@ -929,6 +998,11 @@ namespace ScanKet
             {
                 string folder = startPath.Length > 7 ? startPath.Substring(7).Trim('"') : null;
                 BeginInvoke((MethodInvoker)delegate { ShowDupes(folder); });
+            }
+            else if (startPath.StartsWith("/diff", StringComparison.OrdinalIgnoreCase))
+            {
+                string folder = startPath.Length > 6 ? startPath.Substring(6).Trim('"') : null;
+                BeginInvoke((MethodInvoker)delegate { ShowDiff(folder); });
             }
             else if (startPath.StartsWith("/old", StringComparison.OrdinalIgnoreCase))
             {

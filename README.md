@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-**ScanKet** is a free, tiny (≈ 470 KB) disk toolkit for Windows XP – 11 with a neon synthwave look.
+**ScanKet** is a free, small (≈ 700 KB) disk toolkit for Windows XP – 11 with a neon synthwave look.
 A sunburst chart shows where your space went. Next to it: drive health (S.M.A.R.T.), a disk speed test, safe cleanup and HDD defragmentation, all in one portable exe.
 
 ![ScanKet main window](docs/screenshots/main-dark.png)
@@ -13,9 +13,9 @@ A sunburst chart shows where your space went. Next to it: drive health (S.M.A.R.
 
 | File | What it is |
 |---|---|
-| **`ScanKet_Portable_1.1.0.zip`** | **Recommended.** Unzip anywhere and run, nothing is installed. |
-| `ScanKet_Setup_1.1.0.exe` | Installer with Start menu and desktop shortcuts. No third-party offers. |
-| `ScanKet_Setup_1.1.0-Yandex.exe` | The same installer, plus an optional Yandex Browser offer (Windows 10/11, off by default – installed only if you tick it). Some antivirus programs flag installers with such offers as adware. |
+| **`ScanKet_Portable_<version>.zip`** | **Recommended.** Unzip anywhere and run, nothing is installed. |
+| `ScanKet_Setup_<version>.exe` | Installer with Start menu and desktop shortcuts. No third-party offers. |
+| `ScanKet_Setup_<version>-Yandex.exe` | The same installer, plus an optional Yandex Browser offer (Windows 10/11, off by default – installed only if you tick it). Some antivirus programs flag installers with such offers as adware. |
 
 Check the files against `SHA256SUMS.txt`.
 
@@ -40,11 +40,14 @@ No admin rights needed to install or run. Settings stay next to the exe in porta
 | 🖥 **Runs everywhere** | Windows XP SP3, Vista, 7, 8, 10 and 11, x86 and x64. It needs .NET Framework 4.0, which is built into Windows 8 – 11. |
 
 <p>
+<img src="docs/screenshots/duplicates.png" width="49%" alt="Duplicate finder">
 <img src="docs/screenshots/performance.png" width="49%" alt="Drive performance test">
-<img src="docs/screenshots/optimize-ssd.png" width="49%" alt="SSD optimization">
 </p>
 <p>
+<img src="docs/screenshots/optimize-ssd.png" width="49%" alt="SSD optimization">
 <img src="docs/screenshots/main-light.png" width="49%" alt="Light theme">
+</p>
+<p>
 <img src="docs/screenshots/about.png" width="49%" alt="About">
 </p>
 
@@ -59,9 +62,10 @@ The program touches the internet only when you click a link. The regular install
 ScanKet.exe D:\            scan a folder or drive
 ScanKet.exe /health:C:     drive health
 ScanKet.exe /perf:D:       speed test
+ScanKet.exe /dupes:D:\     duplicate finder
 ScanKet.exe /optimize:D:   optimization / defragmentation
 ScanKet.exe /clean         cleanup
-ScanKet_Setup_1.1.0.exe /silent [/portable] [/dir "path"] [/lang:en]
+ScanKet_Setup_<version>.exe /silent [/portable] [/dir "path"] [/lang:en]
 ```
 
 ## Build from source
